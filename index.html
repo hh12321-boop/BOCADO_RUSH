@@ -1,0 +1,1221 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Retos de comida para streamers: comandas paso a paso con voz, códigos para el chat, grabación en vídeo y superposición para OBS.">
+<meta name="theme-color" content="#17141c">
+<meta name="color-scheme" content="dark light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bocado Rush">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<title>Bocado Rush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: kitchen pass — config on the left, the printed order ticket ("comanda") on the right; play mode is one big ticket under a kitchen timer. */
+:root{
+  color-scheme: dark;
+  --bg:#17141c; --surface:#221e29; --surface-2:#2c2735; --line:#3d3647;
+  --fg:#f3eee6; --muted:#a99fb3;
+  --saffron:#ffb627; --on-saffron:#1f1505; --accent-text:#ffc552;
+  --chili:#ef5b3a; --basil:#4cc38a;
+  --paper:#fbf5e6; --ink:#231e19; --ink-soft:#6b6155;
+  --font-display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --radius:14px;
+}
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]){
+  color-scheme: light;
+  --bg:#f1eef4; --surface:#ffffff; --surface-2:#e8e3ee; --line:#d5cddd;
+  --fg:#1d1922; --muted:#5f566a; --accent-text:#9a5300; --on-saffron:#1f1505;
+  --chili:#d2421f; --basil:#1f8f5a;
+}}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --bg:#f1eef4; --surface:#ffffff; --surface-2:#e8e3ee; --line:#d5cddd;
+  --fg:#1d1922; --muted:#5f566a; --accent-text:#9a5300; --on-saffron:#1f1505;
+  --chili:#d2421f; --basil:#1f8f5a;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));padding-block:0 48px}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;line-height:1.05}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--saffron);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto}
+.mono{font-family:var(--font-mono)}
+.label{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+/* Top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand b{font-family:var(--font-display);font-weight:800;font-size:22px;letter-spacing:-.02em}
+.brand b i{font-style:normal;color:var(--accent-text)}
+.brand span{font-family:var(--font-mono);font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+
+/* Hero */
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;align-items:end;padding-block:28px 32px}
+.hero h1{font-size:clamp(40px,7vw,84px);font-weight:800;letter-spacing:-.035em}
+.hero h1 em{font-style:normal;color:var(--accent-text)}
+.hero p{color:var(--muted);font-size:17px;max-width:46ch;margin:14px 0 0}
+.facts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.fact{font-family:var(--font-mono);font-size:12px;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--muted)}
+.fact b{color:var(--fg);font-weight:600}
+
+/* Setup grid */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;display:flex;flex-direction:column;gap:22px;min-width:0}
+.block{display:flex;flex-direction:column;gap:10px}
+.block h2{font-size:20px;font-weight:700}
+.block .hint{color:var(--muted);font-size:13.5px;margin:0}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lvl{text-align:left;border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.lvl .n{font-family:var(--font-mono);font-size:11px;color:var(--muted);letter-spacing:.1em}
+.lvl .t{font-family:var(--font-display);font-weight:700;font-size:16px;line-height:1.15}
+.lvl .d{font-size:12.5px;color:var(--muted)}
+.lvl .heat{display:flex;gap:3px;margin-top:4px}
+.lvl .heat i{width:14px;height:5px;border-radius:2px;background:var(--line)}
+.lvl .heat i.on{background:var(--chili)}
+.lvl[aria-pressed="true"]{border-color:var(--saffron);box-shadow:inset 0 0 0 1px var(--saffron)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.lvl.wide{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.lvl.wide .t{font-size:17px}
+.custompanel{display:flex;flex-direction:column;gap:14px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:16px}
+.sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}
+.sl{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sl .top2{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:600}
+.sl output{font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(--accent-text)}
+.sl input{width:100%;accent-color:var(--saffron)}
+.sl small{color:var(--muted);font-size:12px}
+.cmeta{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--font-mono);font-size:13px}
+.cmeta span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.dishform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fld{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;min-width:0}
+.fld input,.fld select{padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);font-weight:400;min-width:0}
+.dishform .wide{grid-column:1/-1}
+.mydishes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mydishes:empty{display:none}
+.mydishes li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.mydishes li span{min-width:0;overflow-wrap:anywhere}
+.mydishes small{color:var(--muted);display:block;font-size:12px}
+.mydishes button{border:0;background:transparent;color:var(--chili);font-weight:600;font-size:13px;padding:4px 6px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--basil);border-color:var(--basil);color:#06140d}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode{text-align:left;border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:12px 14px}
+.mode b{display:block;font-family:var(--font-display);font-size:16px}
+.mode span{font-size:12.5px;color:var(--muted)}
+.mode[aria-pressed="true"]{border-color:var(--saffron);box-shadow:inset 0 0 0 1px var(--saffron)}
+.pantry{display:flex;flex-direction:column;gap:10px}
+.pantry input[type=search]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2)}
+.foodlist{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding-right:4px}
+.foodlist h4{margin:0 0 6px;font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.fchip{border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;font-size:13px}
+.fchip[aria-pressed="true"]{background:var(--saffron);color:var(--on-saffron);border-color:var(--saffron);font-weight:600}
+.fchip:disabled{opacity:.35;cursor:not-allowed}
+.codeload{display:flex;gap:8px}
+.codeload input{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);font-family:var(--font-mono)}
+.btn{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:9px 14px;font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--saffron);color:var(--on-saffron);border-color:var(--saffron)}
+.btn.big{font-family:var(--font-display);font-size:22px;font-weight:800;padding:14px 18px;border-radius:12px;width:100%;letter-spacing:-.01em}
+.msg{font-size:13px;min-height:1.2em;margin:0;color:var(--muted)}
+.msg.err{color:var(--chili)}
+.overlayopts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.overlayopts .seg{flex-wrap:wrap;border-radius:12px}
+.safety{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:24px;padding:18px 20px;border-radius:var(--radius);border:1px dashed var(--line)}
+.safety div{font-size:13.5px;color:var(--muted)}
+.safety b{display:block;color:var(--fg);font-family:var(--font-display);font-size:15px;margin-bottom:2px}
+.keys{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;color:var(--muted);font-size:13px}
+kbd{font-family:var(--font-mono);font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--surface-2);color:var(--fg)}
+
+/* Ticket (comanda) */
+.ticket{background:var(--paper);color:var(--ink);padding:22px 22px 26px;position:relative;
+  --tooth:9px;
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--tooth)) 100%;
+          mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--tooth)) 100%;
+  padding-bottom:calc(26px + var(--tooth));
+  filter:drop-shadow(0 10px 18px rgba(0,0,0,.25));
+}
+.ticket .head{display:flex;justify-content:space-between;gap:8px;font-family:var(--font-mono);font-size:11.5px;color:var(--ink-soft);letter-spacing:.06em;text-transform:uppercase;border-bottom:1.5px dashed #cbbfa8;padding-bottom:10px}
+.ticket .code{font-family:var(--font-mono);font-weight:600;font-size:clamp(22px,5vw,30px);letter-spacing:.04em;margin:14px 0 2px;word-break:break-all}
+.ticket .row{display:flex;gap:8px;flex-wrap:wrap}
+.ticket .tbtn{border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:600}
+.ticket .tbtn.solid{background:var(--ink);color:var(--paper)}
+.ticket h3{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin:18px 0 8px;font-weight:600}
+.ticket ol,.ticket ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.ticket li{display:flex;justify-content:space-between;gap:10px;font-size:14px;align-items:baseline}
+.ticket li .q{font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);text-align:right;white-space:nowrap}
+.ticket li .nm{min-width:0}
+.ticket li .nm small{display:block;font-size:11.5px;color:var(--ink-soft)}
+.ticket .tot{display:flex;justify-content:space-between;border-top:1.5px dashed #cbbfa8;margin-top:16px;padding-top:12px;font-family:var(--font-mono);font-size:13px;font-variant-numeric:tabular-nums}
+.side{display:flex;flex-direction:column;gap:14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 14px)}
+
+/* Play */
+#play{min-height:calc(100vh - 40px);display:flex;flex-direction:column;gap:18px;padding-block:18px}
+.pbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.pbar .lv{font-family:var(--font-display);font-weight:700;font-size:18px}
+.pbar .sp{flex:1}
+.stat{font-family:var(--font-mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat b{color:var(--fg);font-size:18px}
+.track{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.track i{display:block;height:100%;background:var(--saffron);width:0;transition:width .3s}
+.stage{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:center}
+.bigticket{padding:28px 30px calc(34px + 9px)}
+.kind{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-weight:600;font-size:13px;letter-spacing:.14em;background:var(--ink);color:var(--paper);padding:5px 10px;border-radius:6px}
+.kind.k-chew,.kind.k-savor{background:#8a4b0f}
+.kind.k-water{background:#1d6b8f}
+.kind.k-chat{background:#6a3c96}
+.instr{font-family:var(--font-display);font-weight:800;font-size:clamp(32px,5.6vw,68px);letter-spacing:-.03em;line-height:1.02;margin:16px 0 10px}
+.twist{display:inline-block;background:var(--chili);color:#fff;font-weight:700;padding:6px 12px;border-radius:8px;font-size:clamp(15px,2vw,20px);margin-bottom:8px}
+.sub{color:var(--ink-soft);font-size:clamp(15px,1.8vw,19px);margin:0}
+.timer{display:flex;flex-direction:column;align-items:center;gap:10px}
+.dial{width:min(260px,70vw);aspect-ratio:1;max-width:100%;position:relative}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.dial .bgc{stroke:var(--surface-2)}
+.dial .fgc{stroke:var(--saffron);transition:stroke .2s}
+.dial.low .fgc{stroke:var(--chili)}
+.dial .num{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--font-display);font-weight:800;font-size:clamp(56px,9vw,96px);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.paused-tag{font-family:var(--font-mono);font-size:13px;letter-spacing:.14em;color:var(--saffron)}
+.next{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.next b{font-weight:600}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.controls .btn{display:inline-flex;gap:8px;align-items:center}
+.controls kbd{font-size:11px}
+.countdown{position:fixed;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);z-index:20;font-family:var(--font-display);font-weight:800;font-size:clamp(90px,22vw,240px);letter-spacing:-.05em;color:var(--saffron)}
+.countdown small{display:block;font-size:clamp(16px,2.4vw,24px);color:var(--fg);letter-spacing:0;text-align:center;font-weight:600}
+.pop{animation:pop .5s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:.4}to{transform:none;opacity:1}}
+
+/* Results */
+#results{padding-block:28px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start}
+.rank{font-size:clamp(44px,8vw,96px);font-weight:800;letter-spacing:-.04em}
+.score{font-family:var(--font-mono);font-size:clamp(28px,4vw,44px);font-weight:600;color:var(--accent-text);font-variant-numeric:tabular-nums}
+.rstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
+.rstats div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.rstats b{display:block;font-family:var(--font-display);font-size:26px;font-variant-numeric:tabular-nums}
+.vote{margin-top:20px;padding:16px 18px;border-radius:12px;background:var(--surface-2)}
+.vote p{margin:4px 0 0;color:var(--muted)}
+
+/* Recording */
+.rec{font-family:var(--font-mono);font-size:13px;font-weight:600;color:#fff;background:var(--chili);padding:4px 10px;border-radius:99px;font-variant-numeric:tabular-nums}
+.rec::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-right:7px;vertical-align:1px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+.recprev{width:150px;max-width:100%;border-radius:10px;border:1px solid var(--line);background:#000}
+.vidbox{margin-top:22px;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.vidhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.vidhead b{font-family:var(--font-display);font-size:20px}
+.vidbox video{width:100%;max-height:70vh;border-radius:10px;background:#000}
+html.ov .recprev, html.ov .rec{display:none}
+
+/* Overlay mode (OBS) */
+html.ov-transparent, html.ov-transparent body{background:transparent!important}
+html.ov-green, html.ov-green body{background:#00b140!important}
+html.ov-magenta, html.ov-magenta body{background:#ff00ff!important}
+html.ov #play .pbar, html.ov #play .controls, html.ov #play .next{display:none}
+html.ov #play .stage{grid-template-columns:minmax(0,640px) 180px;justify-content:start;align-items:end}
+html.ov #play{justify-content:flex-end}
+html.ov.ov-right #play .stage{justify-content:end}
+html.ov.ov-top #play{justify-content:flex-start}
+html.ov .dial{width:170px}
+html.ov .dial .bgc{stroke:rgba(0,0,0,.35)}
+html.ov .dial .num{color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+html.ov .instr{font-size:clamp(26px,4vw,46px)}
+html.ov .ovmini{display:flex!important}
+.ovmini{display:none;gap:10px;align-items:center;font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);margin-top:12px}
+.ovmini .mt{flex:1;height:5px;background:#e6dcc7;border-radius:9px;overflow:hidden}
+.ovmini .mt i{display:block;height:100%;background:var(--ink);width:0}
+
+@media (max-width:960px){
+  .grid,#results{grid-template-columns:minmax(0,1fr)}
+  .side{position:static}
+  .hero{grid-template-columns:1fr}
+  .facts{justify-content:flex-start}
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .safety{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:560px){
+  .levels{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .modes,.overlayopts,.sliders,.dishform{grid-template-columns:1fr}
+  .safety{grid-template-columns:1fr}
+  .rstats{grid-template-columns:1fr 1fr}
+  .bigticket{padding:22px 20px calc(28px + 9px)}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top" id="topbar">
+    <div class="brand"><b>Bocado<i>Rush</i></b><span data-i="tag"></span></div>
+    <div class="seg" role="group" aria-label="Idioma / Language">
+      <button id="lang-es" aria-pressed="true">ES</button>
+      <button id="lang-en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <!-- SETUP -->
+  <main id="setup">
+    <section class="hero">
+      <div>
+        <h1 data-i="heroTitle"></h1>
+        <p data-i="heroText"></p>
+      </div>
+      <div class="facts" id="facts"></div>
+    </section>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="block">
+          <h2 data-i="lvlTitle"></h2>
+          <div class="levels" id="levels"></div>
+          <div class="custompanel" id="custompanel" hidden>
+            <div class="sliders" id="sliders"></div>
+            <div class="cmeta"><span id="cl-mult"></span><span id="cl-est"></span></div>
+            <p class="hint" data-i="clSafe"></p>
+          </div>
+        </div>
+        <div class="block">
+          <h2 data-i="modeTitle"></h2>
+          <div class="modes">
+            <button class="mode" id="mode-chef" aria-pressed="true"><b data-i="modeChef"></b><span data-i="modeChefD"></span></button>
+            <button class="mode" id="mode-home" aria-pressed="false"><b data-i="modeHome"></b><span data-i="modeHomeD"></span></button>
+          </div>
+          <div class="pantry" id="pantry" hidden>
+            <div class="chips" id="regions"></div>
+            <input type="search" id="foodsearch" autocomplete="off">
+            <p class="hint" id="pantrycount"></p>
+            <div class="foodlist" id="foodlist"></div>
+          </div>
+        </div>
+        <div class="block">
+          <h2 data-i="myTitle"></h2>
+          <p class="hint" data-i="myHint"></p>
+          <form class="dishform" id="dishform" novalidate>
+            <label class="fld"><span data-i="dfName"></span><input id="df-name" maxlength="40" autocomplete="off"></label>
+            <label class="fld"><span data-i="dfCui"></span><input id="df-cui" maxlength="24" autocomplete="off"></label>
+            <label class="fld"><span data-i="dfKind"></span><select id="df-kind"></select></label>
+            <label class="fld"><span data-i="dfDiet"></span><select id="df-diet"></select></label>
+            <div class="fld wide"><span data-i="dfAll"></span><div class="chips" id="df-all"></div></div>
+            <div class="wide"><button class="btn primary" type="submit" data-i="dfAdd"></button></div>
+          </form>
+          <p class="msg" id="dfmsg" aria-live="polite"></p>
+          <ul class="mydishes" id="mydishes"></ul>
+          <div class="chips"><button class="chip" id="usemine" aria-pressed="false" data-i="useMine"></button></div>
+        </div>
+        <div class="block">
+          <h2 data-i="dietTitle"></h2>
+          <p class="hint" data-i="dietHint"></p>
+          <div class="chips" id="diets"></div>
+        </div>
+        <div class="block">
+          <h2 data-i="codeTitle"></h2>
+          <p class="hint" data-i="codeHint"></p>
+          <div class="codeload">
+            <input id="codein" placeholder="BR-3A-K7QXM" spellcheck="false" autocomplete="off" aria-label="Código">
+            <button class="btn" id="codeload" data-i="load"></button>
+          </div>
+          <p class="msg" id="codemsg" aria-live="polite"></p>
+        </div>
+        <div class="block">
+          <h2 data-i="ovTitle"></h2>
+          <p class="hint" data-i="ovHint"></p>
+          <div class="overlayopts">
+            <div class="block" style="gap:6px"><span class="label" data-i="ovBg"></span>
+              <div class="seg" id="ovbg" role="group"></div></div>
+            <div class="block" style="gap:6px"><span class="label" data-i="ovPos"></span>
+              <div class="seg" id="ovpos" role="group"></div></div>
+          </div>
+        </div>
+        <div class="block">
+          <h2 data-i="recTitle"></h2>
+          <p class="hint" data-i="recHint"></p>
+          <div class="chips" id="recopts"></div>
+          <div class="seg" id="recfmt" role="group" style="align-self:flex-start"></div>
+          <p class="msg" id="recmsg" aria-live="polite"></p>
+        </div>
+        <div class="block">
+          <h2 data-i="audioTitle"></h2>
+          <div class="chips" id="audio"></div>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="ticket" id="ticket">
+          <div class="head"><span id="tk-no"></span><span id="tk-time"></span></div>
+          <div class="code" id="tk-code"></div>
+          <div class="row">
+            <button class="tbtn" id="copycode" data-i="copyCode"></button>
+            <button class="tbtn" id="copycmd" data-i="copyCmd"></button>
+            <button class="tbtn" id="reshuffle" data-i="shuffle"></button>
+          </div>
+          <h3 data-i="menu"></h3>
+          <ol id="tk-menu"></ol>
+          <h3 data-i="shopping"></h3>
+          <ul id="tk-shop"></ul>
+          <div class="row" style="margin-top:10px"><button class="tbtn" id="copyshop" data-i="copyShop"></button></div>
+          <div class="tot"><span id="tk-steps"></span><span id="tk-dur"></span></div>
+        </div>
+        <p class="msg" id="sidemsg" aria-live="polite"></p>
+        <button class="btn primary big" id="start" data-i="start"></button>
+      </aside>
+    </div>
+
+    <section class="safety" id="safety"></section>
+    <div class="keys" id="keys"></div>
+  </main>
+
+  <!-- PLAY -->
+  <section id="play" hidden>
+    <div class="pbar">
+      <span class="lv" id="p-level"></span>
+      <span class="stat" id="p-dish"></span>
+      <span class="sp"></span>
+      <span class="rec" id="p-rec" hidden></span>
+      <span class="stat"><span data-i="streak"></span> <b id="p-streak">0</b></span>
+      <span class="stat"><span data-i="points"></span> <b id="p-score">0</b></span>
+    </div>
+    <div class="track"><i id="p-prog"></i></div>
+    <div class="stage">
+      <div class="ticket bigticket" id="p-ticket">
+        <div class="head"><span id="p-code"></span><span id="p-stepno"></span></div>
+        <div style="margin-top:16px"><span class="kind" id="p-kind"></span></div>
+        <div class="instr" id="p-instr"></div>
+        <div id="p-twistwrap"><span class="twist" id="p-twist"></span></div>
+        <p class="sub" id="p-sub"></p>
+        <div class="ovmini"><span id="ov-dish"></span><span class="mt"><i id="ov-prog"></i></span><span id="ov-score"></span></div>
+      </div>
+      <div class="timer">
+        <div class="dial" id="dial">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bgc" cx="60" cy="60" r="52" fill="none" stroke-width="10"/><circle class="fgc" id="arc" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg>
+          <div class="num" id="p-num">0</div>
+        </div>
+        <div class="paused-tag" id="p-paused" hidden></div>
+        <canvas id="reccanvas" class="recprev" hidden></canvas>
+      </div>
+    </div>
+    <div class="next"><span class="label" data-i="next"></span><b id="p-next"></b></div>
+    <div class="controls">
+      <button class="btn" id="c-pause"><kbd>Espacio</kbd><span id="c-pause-t"></span></button>
+      <button class="btn" id="c-water"><kbd>A</kbd><span data-i="cWater"></span></button>
+      <button class="btn" id="c-skip"><kbd>S</kbd><span data-i="cSkip"></span></button>
+      <button class="btn" id="c-mute"><kbd>M</kbd><span id="c-mute-t"></span></button>
+      <button class="btn" id="c-end"><kbd>Esc</kbd><span data-i="cEnd"></span></button>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" hidden>
+    <div>
+      <span class="label" id="r-level"></span>
+      <div class="rank" id="r-rank"></div>
+      <div class="score" id="r-score"></div>
+      <div class="rstats">
+        <div><span class="label" data-i="rSteps"></span><b id="r-steps"></b></div>
+        <div><span class="label" data-i="rStreak"></span><b id="r-streak"></b></div>
+        <div><span class="label" data-i="rTime"></span><b id="r-time"></b></div>
+      </div>
+      <div class="vote"><b data-i="voteT"></b><p data-i="voteD"></p></div>
+      <div class="controls" style="margin-top:20px">
+        <button class="btn primary" id="r-again" data-i="again"></button>
+        <button class="btn" id="r-new" data-i="newOne"></button>
+        <button class="btn" id="r-copy" data-i="copyResult"></button>
+      </div>
+      <p class="msg" id="r-msg" aria-live="polite"></p>
+      <div class="vidbox" id="r-vid" hidden>
+        <div class="vidhead"><b data-i="vidTitle"></b><span class="stat" id="r-vidinfo"></span></div>
+        <video id="r-video" controls playsinline></video>
+        <div class="controls"><button class="btn primary" id="r-dl" data-i="vidDl"></button></div>
+        <p class="msg" id="r-vidmsg" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="ticket">
+      <div class="head"><span data-i="resTicket"></span><span id="r-date"></span></div>
+      <div class="code" id="r-code"></div>
+      <h3 data-i="menu"></h3>
+      <ol id="r-menu"></ol>
+    </div>
+  </section>
+</div>
+<div class="countdown" id="countdown" hidden></div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- DATA ---------- */
+// [es, en, region] — region: 0 Europa, 1 América, 2 Asia, 3 África, 4 Oriente Medio, 5 Oceanía y Pacífico. Append only: indices are part of the codes.
+const REGIONS=[["Europa","Europe"],["América","Americas"],["Asia","Asia"],["África","Africa"],["Oriente Medio","Middle East"],["Oceanía y Pacífico","Oceania & Pacific"]];
+const CUISINES=[["España","Spain",0],["México","Mexico",1],["Italia","Italy",0],["Japón","Japan",2],["India","India",2],["China","China",2],["EE. UU.","USA",1],["Francia","France",0],["Turquía","Türkiye",4],["Corea","Korea",2],["Argentina","Argentina",1],["Grecia","Greece",0],["Marruecos","Morocco",3],["Perú","Peru",1],["Tailandia","Thailand",2],["Reino Unido","UK",0],
+["Portugal","Portugal",0],["Alemania","Germany",0],["Polonia","Poland",0],["Rusia","Russia",0],["Hungría","Hungary",0],["Suecia","Sweden",0],["Países Bajos","Netherlands",0],["Bélgica","Belgium",0],["Suiza","Switzerland",0],["Austria","Austria",0],["Irlanda","Ireland",0],["Georgia","Georgia",0],
+["Brasil","Brazil",1],["Colombia","Colombia",1],["Venezuela","Venezuela",1],["Chile","Chile",1],["Cuba","Cuba",1],["Puerto Rico","Puerto Rico",1],["Canadá","Canada",1],["Jamaica","Jamaica",1],["El Salvador","El Salvador",1],["Bolivia","Bolivia",1],
+["Vietnam","Vietnam",2],["Filipinas","Philippines",2],["Indonesia","Indonesia",2],["Malasia","Malaysia",2],["Taiwán","Taiwan",2],["Pakistán","Pakistan",2],["Nepal","Nepal",2],["Sri Lanka","Sri Lanka",2],
+["Líbano","Lebanon",4],["Israel","Israel",4],["Irán","Iran",4],["Arabia Saudí","Saudi Arabia",4],
+["Egipto","Egypt",3],["Etiopía","Ethiopia",3],["Nigeria","Nigeria",3],["Sudáfrica","South Africa",3],["Senegal","Senegal",3],["Túnez","Tunisia",3],["Kenia","Kenya",3],["Ghana","Ghana",3],
+["Australia","Australia",5],["Nueva Zelanda","New Zealand",5],["Hawái","Hawaii",5],["Uzbekistán","Uzbekistan",2],["Ucrania","Ukraine",0]];
+// [es, en, cuisine, kind (H hand, F fork, P pieces, S spoon, D drink), diet (m meat/fish, v vegetarian, x vegan), allergens (g gluten, l lactose, n nuts, e egg, f fish/seafood)]
+const FOODS=[
+["Tortilla de patatas","Spanish omelette",0,"F","v","e"],["Bocadillo de jamón","Ham baguette",0,"H","m","g"],["Gazpacho","Gazpacho",0,"D","x",""],["Churros","Churros",0,"P","x","g"],["Croquetas","Croquettes",0,"P","m","gle"],["Pan con tomate","Tomato bread",0,"H","x","g"],
+["Tacos al pastor","Al pastor tacos",1,"H","m",""],["Nachos con guacamole","Nachos with guacamole",1,"P","x",""],["Quesadilla","Quesadilla",1,"H","v","gl"],["Horchata","Horchata",1,"D","x",""],["Elote","Street corn",1,"H","v","l"],["Tamal","Tamale",1,"H","m",""],
+["Pizza margarita","Margherita pizza",2,"H","v","gl"],["Espaguetis al pomodoro","Spaghetti pomodoro",2,"F","x","g"],["Tiramisú","Tiramisu",2,"S","v","gle"],["Bruschetta","Bruschetta",2,"H","x","g"],["Gelato","Gelato",2,"S","v","l"],["Arancini","Arancini",2,"P","v","gle"],
+["Nigiri de salmón","Salmon nigiri",3,"P","m","f"],["Onigiri","Onigiri",3,"H","m","f"],["Ramen","Ramen",3,"S","m","ge"],["Mochi","Mochi",3,"P","x",""],["Edamame","Edamame",3,"P","x",""],["Matcha latte","Matcha latte",3,"D","v","l"],
+["Samosa","Samosa",4,"H","x","g"],["Naan de ajo","Garlic naan",4,"H","v","gl"],["Chana masala","Chana masala",4,"S","x",""],["Lassi de mango","Mango lassi",4,"D","v","l"],["Pakoras","Pakoras",4,"P","x",""],
+["Jiaozi","Jiaozi dumplings",5,"P","m","g"],["Rollitos de primavera","Spring rolls",5,"H","x","g"],["Arroz frito","Fried rice",5,"F","m","e"],["Bao de cerdo","Pork bao",5,"H","m","g"],["Té de jazmín","Jasmine tea",5,"D","x",""],
+["Hamburguesa","Burger",6,"H","m","gle"],["Perrito caliente","Hot dog",6,"H","m","g"],["Tortitas","Pancakes",6,"F","v","gle"],["Batido de chocolate","Chocolate milkshake",6,"D","v","l"],["Alitas de pollo","Chicken wings",6,"H","m",""],["Donut","Donut",6,"H","v","gle"],
+["Cruasán","Croissant",7,"H","v","gl"],["Crêpe","Crêpe",7,"H","v","gle"],["Macarons","Macarons",7,"P","v","ne"],["Quiche","Quiche",7,"F","v","gle"],["Baguette con brie","Brie baguette",7,"H","v","gl"],
+["Döner kebab","Döner kebab",8,"H","m","g"],["Baklava","Baklava",8,"P","v","gln"],["Hummus con pita","Hummus and pita",8,"H","x","g"],["Ayran","Ayran",8,"D","v","l"],["Simit","Simit",8,"H","x","g"],
+["Kimbap vegetal","Veggie kimbap",9,"P","x",""],["Tteokbokki","Tteokbokki",9,"F","v",""],["Pollo frito coreano","Korean fried chicken",9,"H","m","g"],["Kimchi","Kimchi",9,"F","m","f"],["Bingsu","Bingsu",9,"S","v","l"],
+["Empanada","Empanada",10,"H","m","g"],["Choripán","Choripán",10,"H","m","g"],["Alfajor","Alfajor",10,"H","v","gl"],["Mate","Mate",10,"D","x",""],["Dulce de leche","Dulce de leche",10,"S","v","l"],
+["Gyros","Gyros",11,"H","m","gl"],["Ensalada griega","Greek salad",11,"F","v","l"],["Spanakopita","Spanakopita",11,"H","v","gle"],["Yogur griego con miel","Greek yogurt with honey",11,"S","v","l"],["Souvlaki","Souvlaki",11,"H","m",""],
+["Cuscús","Couscous",12,"F","x","g"],["Tajín de verduras","Vegetable tagine",12,"F","x",""],["Té a la menta","Mint tea",12,"D","x",""],["Dátiles","Dates",12,"P","x",""],["Msemen","Msemen",12,"H","x","g"],
+["Ceviche","Ceviche",13,"F","m","f"],["Papa a la huancaína","Papa a la huancaína",13,"F","v","le"],["Chicha morada","Chicha morada",13,"D","x",""],["Anticuchos","Anticuchos",13,"H","m",""],["Picarones","Picarones",13,"P","x","g"],
+["Pad thai","Pad thai",14,"F","m","fen"],["Rollitos frescos","Fresh rolls",14,"H","x",""],["Arroz con mango","Mango sticky rice",14,"S","x",""],["Té tailandés","Thai iced tea",14,"D","v","l"],["Satay de pollo","Chicken satay",14,"H","m","n"],
+["Fish and chips","Fish and chips",15,"F","m","gf"],["Scone con mermelada","Scone with jam",15,"H","v","gle"],["Té con leche","Tea with milk",15,"D","v","l"],["Shortbread","Shortbread",15,"P","v","gl"],["Sándwich de pepino","Cucumber sandwich",15,"H","v","gl"],
+/* --- ampliación: más platos de las cocinas originales --- */
+["Paella","Paella",0,"F","m","f"],["Patatas bravas","Patatas bravas",0,"P","x",""],["Pulpo a la gallega","Galician octopus",0,"F","m","f"],["Ensaladilla rusa","Russian salad",0,"F","m","ef"],["Crema catalana","Crema catalana",0,"S","v","le"],["Jamón ibérico","Iberian ham",0,"P","m",""],["Fabada","Fabada",0,"S","m",""],["Pimientos de Padrón","Padrón peppers",0,"P","x",""],["Torrijas","Torrijas",0,"H","v","gle"],["Salmorejo","Salmorejo",0,"S","v","ge"],
+["Enchiladas","Enchiladas",1,"F","m","l"],["Pozole","Pozole",1,"S","m",""],["Chilaquiles","Chilaquiles",1,"F","v","le"],["Mole poblano","Mole poblano",1,"F","m","n"],["Burrito","Burrito",1,"H","m","gl"],["Agua de jamaica","Hibiscus water",1,"D","x",""],["Tostadas","Tostadas",1,"H","m","l"],["Pan de muerto","Pan de muerto",1,"H","v","gle"],
+["Lasaña","Lasagna",2,"F","m","gle"],["Risotto","Risotto",2,"F","v","l"],["Cannoli","Cannoli",2,"P","v","gl"],["Panna cotta","Panna cotta",2,"S","v","l"],["Focaccia","Focaccia",2,"H","x","g"],["Ñoquis","Gnocchi",2,"F","v","ge"],["Espaguetis carbonara","Spaghetti carbonara",2,"F","m","gle"],["Panettone","Panettone",2,"H","v","gle"],["Affogato","Affogato",2,"S","v","l"],
+["Takoyaki","Takoyaki",3,"P","m","gfe"],["Gyoza","Gyoza",3,"P","m","g"],["Tempura","Tempura",3,"P","m","gfe"],["Okonomiyaki","Okonomiyaki",3,"F","m","gfe"],["Dorayaki","Dorayaki",3,"H","v","ge"],["Udon","Udon",3,"S","m","g"],["Karaage","Karaage",3,"P","m","g"],["Taiyaki","Taiyaki",3,"H","v","gle"],
+["Pollo tikka masala","Chicken tikka masala",4,"F","m","l"],["Biryani","Biryani",4,"F","m","l"],["Dosa","Dosa",4,"H","x",""],["Gulab jamun","Gulab jamun",4,"P","v","gl"],["Dal","Dal",4,"S","x",""],["Pani puri","Pani puri",4,"P","x","g"],["Chai","Masala chai",4,"D","v","l"],["Idli","Idli",4,"P","x",""],
+["Pato pekinés","Peking duck",5,"H","m","g"],["Mapo tofu","Mapo tofu",5,"F","m",""],["Chow mein","Chow mein",5,"F","m","ge"],["Xiaolongbao","Xiaolongbao",5,"P","m","g"],["Sopa wonton","Wonton soup",5,"S","m","ge"],["Tartaleta de huevo","Egg tart",5,"P","v","gle"],["Cerdo agridulce","Sweet and sour pork",5,"F","m","g"],
+["Mac and cheese","Mac and cheese",6,"F","v","gl"],["Costillas BBQ","BBQ ribs",6,"H","m",""],["Tarta de manzana","Apple pie",6,"F","v","gle"],["Brownie","Brownie",6,"H","v","gle"],["Galletas con pepitas","Chocolate chip cookies",6,"P","v","gle"],["Bagel con queso crema","Bagel with cream cheese",6,"H","v","gl"],["Gumbo","Gumbo",6,"S","m","gf"],["Clam chowder","Clam chowder",6,"S","m","glf"],["Tarta de queso","Cheesecake",6,"F","v","gle"],["Pollo frito sureño","Southern fried chicken",6,"H","m","g"],
+["Ratatouille","Ratatouille",7,"F","x",""],["Croque monsieur","Croque monsieur",7,"H","m","gl"],["Crème brûlée","Crème brûlée",7,"S","v","le"],["Sopa de cebolla","French onion soup",7,"S","v","gl"],["Éclair","Éclair",7,"H","v","gle"],["Magdalenas","Madeleines",7,"P","v","gle"],["Tarta tatin","Tarte tatin",7,"F","v","gle"],["Napolitana de chocolate","Pain au chocolat",7,"H","v","gl"],
+["Lahmacun","Lahmacun",8,"H","m","g"],["Köfte","Köfte",8,"P","m","g"],["Delicias turcas","Turkish delight",8,"P","x",""],["Menemen","Menemen",8,"F","v","e"],["Pide","Pide",8,"H","m","gl"],["Té turco","Turkish tea",8,"D","x",""],["Künefe","Künefe",8,"F","v","gln"],
+["Bibimbap","Bibimbap",9,"F","m","e"],["Bulgogi","Bulgogi",9,"F","m","g"],["Japchae","Japchae",9,"F","m",""],["Hotteok","Hotteok",9,"H","v","gn"],["Mandu","Mandu",9,"P","m","g"],["Bungeoppang","Bungeoppang",9,"H","v","ge"],["Ramyeon","Ramyeon",9,"S","x","g"],
+["Asado","Asado",10,"F","m",""],["Milanesa","Milanesa",10,"F","m","ge"],["Provoleta","Provoleta",10,"F","v","l"],["Medialunas","Medialunas",10,"H","v","gle"],["Pan con chimichurri","Bread with chimichurri",10,"H","x","g"],["Locro","Locro",10,"S","m",""],
+["Musaka","Moussaka",11,"F","m","gle"],["Dolmades","Dolmades",11,"P","x",""],["Tzatziki con pan","Tzatziki and bread",11,"H","v","gl"],["Loukoumades","Loukoumades",11,"P","v","g"],["Pastitsio","Pastitsio",11,"F","m","gle"],["Feta con aceitunas","Feta and olives",11,"P","v","l"],
+["Pastela","Pastilla",12,"F","m","gen"],["Harira","Harira",12,"S","m","g"],["Chebakia","Chebakia",12,"P","v","gn"],["Zaalouk con pan","Zaalouk and bread",12,"H","x","g"],["Kefta","Kefta",12,"P","m",""],
+["Lomo saltado","Lomo saltado",13,"F","m",""],["Ají de gallina","Ají de gallina",13,"F","m","gln"],["Causa limeña","Causa limeña",13,"F","m","e"],["Suspiro limeño","Suspiro limeño",13,"S","v","le"],["Inca Kola","Inca Kola",13,"D","x",""],["Pollo a la brasa","Peruvian roast chicken",13,"H","m",""],
+["Curry verde","Green curry",14,"S","m","f"],["Tom yum","Tom yum",14,"S","m","f"],["Som tam","Som tam",14,"F","m","fn"],["Curry massaman","Massaman curry",14,"S","m","n"],["Khao pad","Khao pad",14,"F","m","ef"],
+["Desayuno inglés","Full English breakfast",15,"F","m","ge"],["Shepherd's pie","Shepherd's pie",15,"F","m","l"],["Cornish pasty","Cornish pasty",15,"H","m","g"],["Crumpets","Crumpets",15,"H","v","gl"],["Sticky toffee pudding","Sticky toffee pudding",15,"S","v","gle"],["Sausage roll","Sausage roll",15,"H","m","g"],["Huevo escocés","Scotch egg",15,"H","m","ge"],
+/* --- cocinas nuevas --- */
+["Pastel de nata","Pastel de nata",16,"P","v","gle"],["Bacalao a la brás","Bacalhau à brás",16,"F","m","fe"],["Francesinha","Francesinha",16,"F","m","gle"],["Caldo verde","Caldo verde",16,"S","m",""],["Bifana","Bifana",16,"H","m","g"],["Arroz con leche portugués","Arroz doce",16,"S","v","l"],
+["Bratwurst","Bratwurst",17,"H","m",""],["Pretzel","Pretzel",17,"H","x","g"],["Currywurst","Currywurst",17,"P","m",""],["Strudel de manzana","Apple strudel",17,"F","v","gl"],["Schnitzel","Schnitzel",17,"F","m","ge"],["Tarta Selva Negra","Black Forest cake",17,"F","v","gle"],["Chucrut","Sauerkraut",17,"F","x",""],
+["Pierogi","Pierogi",18,"P","v","gle"],["Bigos","Bigos",18,"F","m",""],["Zapiekanka","Zapiekanka",18,"H","v","gl"],["Pączki","Pączki",18,"H","v","gle"],["Żurek","Żurek",18,"S","m","ge"],
+["Blinis","Blini",19,"H","v","gle"],["Pelmeni","Pelmeni",19,"P","m","ge"],["Borsch","Borscht",19,"S","v","l"],["Ensalada Olivier","Olivier salad",19,"F","m","e"],["Syrniki","Syrniki",19,"H","v","gle"],
+["Gulash","Goulash",20,"S","m",""],["Lángos","Lángos",20,"H","v","gl"],["Kürtőskalács","Chimney cake",20,"H","v","gle"],["Pollo paprikash","Chicken paprikash",20,"F","m","l"],
+["Albóndigas suecas","Swedish meatballs",21,"P","m","gle"],["Kanelbulle","Cinnamon bun",21,"H","v","gl"],["Gravlax","Gravlax",21,"F","m","f"],["Tarta princesa","Princess cake",21,"F","v","gle"],
+["Stroopwafel","Stroopwafel",22,"H","v","gle"],["Poffertjes","Poffertjes",22,"P","v","gle"],["Bitterballen","Bitterballen",22,"P","m","gl"],["Arenque","Hollandse nieuwe herring",22,"H","m","f"],["Patatas con mayonesa","Fries with mayo",22,"P","v","e"],
+["Gofre de Lieja","Liège waffle",23,"H","v","gle"],["Mejillones con patatas","Moules-frites",23,"F","m","f"],["Carbonade","Carbonade",23,"S","m","g"],["Speculoos","Speculoos",23,"P","v","g"],
+["Fondue de queso","Cheese fondue",24,"F","v","gl"],["Rösti","Rösti",24,"F","v","l"],["Raclette","Raclette",24,"F","v","l"],["Chocolate suizo","Swiss chocolate",24,"P","v","l"],
+["Sachertorte","Sachertorte",25,"F","v","gle"],["Kaiserschmarrn","Kaiserschmarrn",25,"F","v","gle"],["Knödel","Knödel",25,"P","v","gle"],["Wiener schnitzel","Wiener schnitzel",25,"F","m","ge"],
+["Estofado irlandés","Irish stew",26,"S","m",""],["Soda bread","Soda bread",26,"H","v","gl"],["Boxty","Boxty",26,"H","v","gl"],["Colcannon","Colcannon",26,"F","v","l"],
+["Khachapuri","Khachapuri",27,"H","v","gle"],["Khinkali","Khinkali",27,"P","m","g"],["Churchkhela","Churchkhela",27,"P","x","n"],["Badrijani","Badrijani",27,"P","x","n"],
+["Pão de queijo","Pão de queijo",28,"P","v","le"],["Feijoada","Feijoada",28,"S","m",""],["Coxinha","Coxinha",28,"H","m","gl"],["Brigadeiro","Brigadeiro",28,"P","v","l"],["Açaí","Açaí bowl",28,"S","x",""],["Pastel de feira","Pastel de feira",28,"H","m","g"],["Moqueca","Moqueca",28,"S","m","f"],["Guaraná","Guaraná",28,"D","x",""],
+["Arepa","Arepa",29,"H","v","l"],["Bandeja paisa","Bandeja paisa",29,"F","m","e"],["Buñuelos","Buñuelos",29,"P","v","gle"],["Ajiaco","Ajiaco",29,"S","m","l"],["Aguapanela","Aguapanela",29,"D","x",""],["Pandebono","Pandebono",29,"P","v","le"],
+["Arepa reina pepiada","Reina pepiada arepa",30,"H","m","e"],["Tequeños","Tequeños",30,"P","v","gl"],["Cachapa","Cachapa",30,"H","v","l"],["Pabellón criollo","Pabellón criollo",30,"F","m",""],["Hallaca","Hallaca",30,"H","m",""],
+["Completo","Completo",31,"H","m","ge"],["Sopaipilla","Sopaipilla",31,"H","x","g"],["Pastel de choclo","Pastel de choclo",31,"F","m","e"],["Mote con huesillo","Mote con huesillo",31,"D","x","g"],["Churrasco chileno","Chilean churrasco",31,"H","m","g"],
+["Sándwich cubano","Cuban sandwich",32,"H","m","gl"],["Ropa vieja","Ropa vieja",32,"F","m",""],["Tostones","Tostones",32,"P","x",""],["Moros y cristianos","Moros y cristianos",32,"F","x",""],["Flan","Flan",32,"S","v","le"],
+["Mofongo","Mofongo",33,"F","m",""],["Alcapurrias","Alcapurrias",33,"P","m",""],["Tembleque","Tembleque",33,"S","x",""],["Pastelón","Pastelón",33,"F","m","l"],
+["Poutine","Poutine",34,"F","v","gl"],["Butter tart","Butter tart",34,"P","v","gle"],["Nanaimo bar","Nanaimo bar",34,"P","v","glen"],["Bannock","Bannock",34,"H","x","g"],
+["Pollo jerk","Jerk chicken",35,"H","m",""],["Ackee con bacalao","Ackee and saltfish",35,"F","m","f"],["Patty jamaicano","Jamaican patty",35,"H","m","g"],["Festival","Festival",35,"P","x","g"],
+["Pupusa","Pupusa",36,"H","v","l"],["Yuca frita","Fried cassava",36,"P","x",""],["Atol de elote","Atol de elote",36,"D","v","l"],["Quesadilla salvadoreña","Salvadoran quesadilla",36,"H","v","gle"],
+["Salteña","Salteña",37,"H","m","ge"],["Api morado","Api morado",37,"D","x",""],["Silpancho","Silpancho",37,"F","m","ge"],["Cuñapé","Cuñapé",37,"P","v","le"],
+["Pho","Pho",38,"S","m",""],["Bánh mì","Bánh mì",38,"H","m","g"],["Gỏi cuốn","Gỏi cuốn",38,"P","m","f"],["Bún chả","Bún chả",38,"F","m","f"],["Café vietnamita","Vietnamese iced coffee",38,"D","v","l"],["Bánh xèo","Bánh xèo",38,"H","m","f"],
+["Adobo","Adobo",39,"F","m","g"],["Lumpia","Lumpia",39,"P","m","g"],["Halo-halo","Halo-halo",39,"S","v","l"],["Pancit","Pancit",39,"F","m","g"],["Sinigang","Sinigang",39,"S","m","f"],["Ensaymada de ube","Ube ensaymada",39,"H","v","gle"],
+["Nasi goreng","Nasi goreng",40,"F","m","ef"],["Rendang","Rendang",40,"F","m",""],["Gado-gado","Gado-gado",40,"F","x","n"],["Martabak","Martabak",40,"H","v","gle"],["Tempe frito","Fried tempeh",40,"P","x",""],
+["Nasi lemak","Nasi lemak",41,"F","m","fn"],["Roti canai","Roti canai",41,"H","v","g"],["Laksa","Laksa",41,"S","m","f"],["Teh tarik","Teh tarik",41,"D","v","l"],["Char kway teow","Char kway teow",41,"F","m","fe"],
+["Té de burbujas","Bubble tea",42,"D","v","l"],["Pollo frito taiwanés","Taiwanese popcorn chicken",42,"P","m","g"],["Sopa de fideos con ternera","Beef noodle soup",42,"S","m","g"],["Gua bao","Gua bao",42,"H","m","g"],["Pastel de piña","Pineapple cake",42,"P","v","gle"],["Tofu apestoso","Stinky tofu",42,"P","x","g"],
+["Nihari","Nihari",43,"S","m","g"],["Chapli kebab","Chapli kebab",43,"H","m","g"],["Haleem","Haleem",43,"S","m","g"],["Kulfi","Kulfi",43,"S","v","ln"],["Seekh kebab","Seekh kebab",43,"H","m",""],
+["Momos","Momos",44,"P","m","g"],["Dal bhat","Dal bhat",44,"F","x",""],["Sel roti","Sel roti",44,"H","x","g"],["Yomari","Yomari",44,"P","v","g"],
+["Kottu roti","Kottu roti",45,"F","m","ge"],["Hoppers","Hoppers",45,"H","x",""],["Kiribath","Kiribath",45,"F","x",""],["Curry de dhal","Dhal curry",45,"S","x",""],
+["Falafel","Falafel",46,"P","x",""],["Tabulé","Tabbouleh",46,"F","x","g"],["Shawarma","Shawarma",46,"H","m","g"],["Manakish de zaatar","Za'atar manakish",46,"H","x","g"],["Kibbeh","Kibbeh",46,"P","m","g"],["Baba ganoush con pan","Baba ganoush and bread",46,"H","x","g"],
+["Shakshuka","Shakshuka",47,"F","v","e"],["Sabich","Sabich",47,"H","v","ge"],["Rugelach","Rugelach",47,"P","v","gln"],["Bourekas","Bourekas",47,"H","v","gle"],["Jachnun","Jachnun",47,"H","v","g"],
+["Kebab koobideh","Koobideh kebab",48,"H","m",""],["Tahdig","Tahdig",48,"P","x",""],["Ghormeh sabzi","Ghormeh sabzi",48,"S","m",""],["Sholeh zard","Sholeh zard",48,"S","x","n"],["Faloodeh","Faloodeh",48,"S","x",""],
+["Kabsa","Kabsa",49,"F","m",""],["Mutabbaq","Mutabbaq",49,"H","m","ge"],["Luqaimat","Luqaimat",49,"P","v","g"],["Café árabe","Arabic coffee",49,"D","x",""],
+["Koshari","Koshari",50,"F","x","g"],["Ful medames","Ful medames",50,"F","x",""],["Ta'ameya","Ta'ameya",50,"P","x",""],["Basbousa","Basbousa",50,"P","v","gl"],["Om ali","Om ali",50,"S","v","gln"],["Karkadé","Karkadé",50,"D","x",""],
+["Injera con misir wat","Injera with misir wat",51,"H","x",""],["Doro wat","Doro wat",51,"F","m","e"],["Shiro","Shiro",51,"H","x",""],["Café etíope","Ethiopian coffee",51,"D","x",""],
+["Arroz jollof","Jollof rice",52,"F","m",""],["Puff-puff","Puff-puff",52,"P","x","g"],["Suya","Suya",52,"H","m","n"],["Chin chin","Chin chin",52,"P","v","gle"],["Moi moi","Moi moi",52,"P","x",""],["Dodo","Dodo (fried plantain)",52,"P","x",""],
+["Bunny chow","Bunny chow",53,"H","m","g"],["Bobotie","Bobotie",53,"F","m","le"],["Koeksister","Koeksister",53,"P","v","g"],["Boerewors","Boerewors",53,"H","m",""],["Melktert","Melktert",53,"F","v","gle"],["Biltong","Biltong",53,"P","m",""],
+["Thieboudienne","Thieboudienne",54,"F","m","f"],["Pollo yassa","Chicken yassa",54,"F","m",""],["Pastels senegaleses","Senegalese pastels",54,"P","m","gf"],["Bissap","Bissap",54,"D","x",""],
+["Brik","Brik",55,"H","m","gef"],["Lablabi","Lablabi",55,"S","x","g"],["Makroud","Makroud",55,"P","x","g"],["Bambalouni","Bambalouni",55,"H","x","g"],
+["Ugali con sukuma","Ugali and sukuma",56,"F","x",""],["Nyama choma","Nyama choma",56,"H","m",""],["Mandazi","Mandazi",56,"P","x","g"],["Chapati","Chapati",56,"H","x","g"],
+["Kelewele","Kelewele",57,"P","x",""],["Waakye","Waakye",57,"F","x",""],["Bofrot","Bofrot",57,"P","v","g"],["Red red","Red red",57,"F","x",""],
+["Meat pie","Meat pie",58,"H","m","g"],["Lamington","Lamington",58,"P","v","gle"],["Pavlova","Pavlova",58,"S","v","le"],["Tostada con Vegemite","Vegemite toast",58,"H","x","g"],["Galletas Anzac","Anzac biscuits",58,"P","v","g"],["Sausage sizzle","Sausage sizzle",58,"H","m","g"],
+["Hāngī","Hāngī",59,"F","m",""],["Helado hokey pokey","Hokey pokey ice cream",59,"S","v","l"],["Kiwi","Kiwifruit",59,"P","x",""],["Galleta afgana","Afghan biscuit",59,"P","v","gl"],
+["Poke","Poke",60,"S","m","f"],["Spam musubi","Spam musubi",60,"H","m","g"],["Malasadas","Malasadas",60,"H","v","gle"],["Loco moco","Loco moco",60,"F","m","ge"],["Shave ice","Shave ice",60,"S","x",""],
+["Plov","Plov",61,"F","m",""],["Samsa","Samsa",61,"H","m","g"],["Lagman","Lagman",61,"S","m","g"],["Pan non","Non bread",61,"H","x","g"],
+["Varenyky","Varenyky",62,"P","v","gl"],["Holubtsi","Holubtsi",62,"P","m",""],["Deruny","Deruny",62,"H","v","ge"],["Pampushky","Pampushky",62,"H","x","g"]
+];
+const LEVELS=[
+ {es:"Aprendiz de mesa",en:"Table Apprentice",dishes:2,f:1.3,chew:[8,10],twist:0,mult:1},
+ {es:"Pinche",en:"Kitchen Hand",dishes:3,f:1.15,chew:[8,10],twist:0,mult:1.25},
+ {es:"Cocinero de barrio",en:"Neighborhood Cook",dishes:3,f:1,chew:[10,12],twist:.15,mult:1.5},
+ {es:"Jefe de partida",en:"Station Chef",dishes:4,f:.92,chew:[10,12],twist:.25,mult:2},
+ {es:"Gran gourmet",en:"Grand Gourmet",dishes:5,f:.85,chew:[12,15],twist:.35,mult:2.5},
+ {es:"Leyenda comilona",en:"Feast Legend",dishes:6,f:.8,chew:[12,15],twist:.45,mult:3}
+];
+const DIETS=[{k:"veg",bit:1},{k:"vegan",bit:2},{k:"gf",bit:4},{k:"lf",bit:8},{k:"nf",bit:16}];
+const B32="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+/* ---------- TEXT ---------- */
+const T={
+es:{
+ tag:"Retos de comida en directo",
+ heroTitle:"Come en directo. <em>Paso a paso,</em> contra el reloj.",
+ heroText:"La pantalla te canta cada paso de la comanda y tú lo cumples delante de tu chat. Sin botones: pon el reto en OBS y a comer.",
+ facts:(f,c)=>["<b>6</b> niveles",`<b>${f}</b> platos`,`<b>${c}</b> cocinas`,"<b>Graba</b> tu reto en vídeo"],
+ lvlTitle:"Nivel", lvlDesc:(L,m)=>`${L.dishes} platos · ~${m} min`,
+ modeTitle:"¿Quién elige el menú?",
+ modeChef:"El chef elige", modeChefD:"Te damos menú y lista de la compra.",
+ modeHome:"Tengo en casa", modeHomeD:"Marca lo que hay en tu nevera.",
+ search:"Busca un plato o una cocina…",
+ pantryCount:(n,max)=>`${n} de ${max} platos. Este nivel usa hasta ${max}; con menos, el reto se ajusta.`,
+ dietTitle:"Dieta y alérgenos", dietHint:"Los platos que no encajan no salen nunca, tampoco en códigos que te mande el chat.",
+ diet:{veg:"Vegetariano",vegan:"Vegano",gf:"Sin gluten",lf:"Sin lactosa",nf:"Sin frutos secos"},
+ codeTitle:"Código del chat", codeHint:"Pega el código que te han mandado para jugar exactamente el mismo reto.", load:"Cargar",
+ codeOk:"Reto cargado. Mismo menú, mismos pasos.", codeBad:"Ese código no es válido. Empieza por BR- o BRX-, por ejemplo BR-3A-K7QXM.",
+ ovTitle:"Superposición para OBS", ovHint:"Durante el reto solo se ve la comanda y el temporizador. Añade la página como fuente de navegador.",
+ ovBg:"Fondo", ovPos:"Posición",
+ ovBgs:{none:"Normal",transparent:"Transparente",green:"Verde",magenta:"Magenta"},
+ ovPoss:{bl:"Abajo izq.",br:"Abajo der.",tl:"Arriba izq."},
+ audioTitle:"Sonido", audio:{voice:"Voz",music:"Música",sfx:"Efectos"},
+ allRegions:"Todo el mundo",
+ customName:"Personalizado", customCard:"Personaliza el nivel", customCardD:"Tú decides platos, pasos, ritmo y giros.",
+ cl:{n:["Platos",v=>v],g:["Pasos por plato",v=>v],p:["Tiempo por paso",v=>v+" %"],c:["Masticar",v=>v+" s"],t:["Giros del chat",v=>v+" %"],h:["Pasos de chat",v=>v+" %"]},
+ clHint:{n:"Cuántos platos lleva la comanda.",g:"Rondas de mordisco y masticado por plato.",p:"Menos tiempo es más difícil.",c:"Segundos masticando tras cada bocado.",t:"Probabilidad de un reto extra en cada paso.",h:"Probabilidad de pausa para hablar con el chat."},
+ clMult:m=>`Puntos ×${String(m).replace(".",",")}`, clEst:(n,s)=>`${n} pasos · ~${Math.max(1,Math.round(s/60))} min`,
+ clSafe:"Aunque lo pongas al máximo, cada acción dura al menos 5 s, siempre masticas 6 s o más y hay agua entre plato y plato.",
+ myTitle:"Tus platos", myHint:"Crea platos que no están en la lista. Se guardan en este navegador y viajan dentro del código si alguien juega tu reto.",
+ dfName:"Nombre", dfCui:"Cocina (opcional)", dfKind:"Cómo se come", dfDiet:"Dieta", dfAll:"Alérgenos", dfAdd:"Añadir plato",
+ kindOpts:{H:"Se muerde (bocadillo, pizza…)",F:"Con tenedor",P:"Por piezas",S:"Con cuchara",D:"Bebida"},
+ dietOpts:{m:"Lleva carne o pescado",v:"Vegetariano",x:"Vegano"},
+ allOpts:{g:"Gluten",l:"Lactosa",n:"Frutos secos",e:"Huevo",f:"Pescado o marisco"},
+ dfNeed:"Escribe un nombre para el plato.", dfDup:"Ya tienes ese plato.", dfOk:n=>`«${n}» añadido. Está en «Tengo en casa», dentro de Tus platos.`, dfMax:"Has llegado a 60 platos propios. Quita alguno para añadir más.",
+ remove:"Quitar", useMine:"Que el chef también use mis platos", homemade:"Casera",
+ longCode:"Este código pasa de 500 caracteres y puede no caber en un mensaje de Twitch. Quita platos propios o acorta sus nombres.",
+ recTitle:"Grabar el reto", recHint:"Graba un vídeo con la comanda, el temporizador y los puntos encima. Al terminar lo ves aquí y lo descargas, listo para subir.",
+ recOpts:{rec:"Grabar vídeo",cam:"Cámara y micro"}, recFmt:{v:"Vertical 9:16",h:"Horizontal 16:9"},
+ recOn:"Se grabará el reto. La voz narradora no entra en el vídeo; la música y los efectos sí.",
+ camFail:"Sin acceso a la cámara aquí: el vídeo lleva un fondo animado. Alojada en tu propia web, la cámara funciona.",
+ camOk:"Cámara y micro listos.", recNo:"Este navegador no puede grabar vídeo.",
+ vidTitle:"Tu vídeo", vidDl:"Descargar vídeo", vidMaking:"Montando el vídeo…", vidSaved:"Vídeo guardado.", vidDeclined:"Descarga cancelada.",
+ vidFail:"No se pudo guardar aquí. Abre la página en un navegador de ordenador.", vidBusy:"Ya hay una descarga pendiente. Prueba en unos segundos.",
+ vidInfo:(s,mb,ext)=>`${s} s · ${mb} MB · ${ext.toUpperCase()}`, dare:c=>`¿Te atreves? !reto ${c}`, recLabel:"REC",
+ copyCode:"Copiar código", copyCmd:"Copiar para el chat", shuffle:"Otro menú", copyShop:"Copiar lista",
+ menu:"Comanda", shopping:"Lista de la compra", water:"Agua", waterQ:"1 vaso grande, siempre a mano",
+ steps:n=>`${n} pasos`, dur:s=>`~${Math.round(s/60)} min`, order:"Comanda", table:"Mesa stream",
+ start:"¡Marchando!", needFood:"Marca al menos un plato de tu nevera.", noFood:"Con esos filtros no queda ningún plato. Quita alguno.",
+ copied:"Copiado.", copyFail:"No se pudo copiar. Selecciona el texto a mano.",
+ chatCmd:c=>`!reto ${c} · Bocado Rush. Pega el código en la web y cómete el mismo reto.`,
+ safety:[["Nadie gana por tragar","Los puntos premian cumplir el ritmo, nunca la velocidad."],["Pausa sin castigo","Espacio para y reanuda cuando quieras. No resta puntos."],["Agua en cada pase","Entre plato y plato hay un sorbo de agua, y con A pides más."],["Bocados pequeños","Mastica hasta el final y no hables con la boca llena."]],
+ keys:[["Espacio","pausa"],["A","pausa de agua"],["S","saltar paso"],["M","silencio"],["Esc","terminar"]],
+ streak:"Racha", points:"Puntos", next:"Después", end:"Fin de la comanda",
+ cPause:"Pausa", cResume:"Seguir", cWater:"Agua", cSkip:"Saltar", cMute:"Silenciar", cUnmute:"Sonido", cEnd:"Terminar",
+ paused:"EN PAUSA", dish:(i,n,f)=>`Plato ${i}/${n} · ${f}`, stepNo:(i,n)=>`Paso ${i}/${n}`,
+ go:"¡Marchando!", ready:"Prepárate",
+ kinds:{bite:"MORDISCO",fork:"BOCADO",piece:"PIEZA",spoon:"CUCHARADA",drink:"BEBE",chew:"MASTICA",savor:"SABOREA",water:"AGUA",chat:"CHAT",xwater:"AGUA"},
+ twists:["con la mano no dominante","con una mano a la espalda","con cara de póker","a cámara lenta","mirando fijamente a cámara","con los ojos cerrados"],
+ step(s,food,cui){
+  const n=s.n;
+  switch(s.k){
+   case"bite":return[n==1?`Dale un mordisco a ${food}`:`Dale ${n} mordiscos a ${food}`,"Bocados pequeños, sin prisa."];
+   case"fork":return[`Come ${n==1?"un bocado":n+" bocados"} de ${food}`,"Con tenedor o como quieras."];
+   case"piece":return[n==1?`Cómete una pieza de ${food}`:`Cómete ${n} piezas de ${food}`,n>1?"Una a una, nunca a la vez.":"Entera o en dos bocados."];
+   case"spoon":return[`Toma ${n==1?"una cucharada":n+" cucharadas"} de ${food}`,"Sopla si quema."];
+   case"drink":return[n==0?`Bebe medio vaso de ${food}`:`Bebe ${n==1?"un sorbo":n+" sorbos"} de ${food}`,"Sorbos cortos."];
+   case"chew":return[`Mastica ${s.s} segundos`,"Y traga con calma al terminar."];
+   case"savor":return[`Saborea ${s.s} segundos`,"Ni una palabra hasta tragar."];
+   case"water":return["Sorbo de agua","Pase. Limpia el paladar para el siguiente plato."];
+   case"xwater":return["Pausa de agua","La has pedido tú. No resta puntos."];
+   case"chat":return[[`Puntúa ${food} del 1 al 10 en voz alta`,"Lee un mensaje del chat en voz alta",`Pon tu mejor cara de crítico probando ${food}`,`Chat: ¿de qué cocina es ${food}?`,"Saluda a quien acaba de llegar al chat"][s.c], s.c==3?`Respuesta: ${cui}`:"Ya con la boca vacía."];
+  }
+ },
+ ranks:["Lavaplatos con futuro","Pinche aplicado","Cocinero","Chef de cocina","Estrella Michelin"],
+ rSteps:"Pasos cumplidos", rStreak:"Mejor racha", rTime:"Tiempo",
+ voteT:"Ahora decide el chat", voteD:"Pide que voten !si o !no: ¿lo has cumplido todo como manda la comanda?",
+ again:"Repetir el mismo reto", newOne:"Nuevo reto", copyResult:"Copiar resultado", resTicket:"Ticket final",
+ resultTxt:(r,c)=>`Bocado Rush · ${r.level} · ${r.score} pts · ${r.rank}. ¿Te atreves? !reto ${c}`,
+ levelN:i=>`Nivel ${i}`, rLevel:(i,n)=>`Nivel ${i} · ${n}`,
+ sh:{H:(b)=>`1 unidad · ${b} mordiscos`,F:(b)=>`1 ración pequeña · ${b} bocados`,P:(b)=>`${b} ${b==1?"pieza":"piezas"}`,S:(b)=>`1 cuenco · ${b} cucharadas`,D:()=>"1 vaso"}
+},
+en:{
+ tag:"Live food challenges",
+ heroTitle:"Eat live. <em>Step by step,</em> against the clock.",
+ heroText:"The screen calls out each step of the order and you do it in front of your chat. No buttons: put the challenge in OBS and dig in.",
+ facts:(f,c)=>["<b>6</b> levels",`<b>${f}</b> dishes`,`<b>${c}</b> cuisines`,"<b>Record</b> your run as video"],
+ lvlTitle:"Level", lvlDesc:(L,m)=>`${L.dishes} dishes · ~${m} min`,
+ modeTitle:"Who picks the menu?",
+ modeChef:"Chef's choice", modeChefD:"We give you a menu and a shopping list.",
+ modeHome:"What I have", modeHomeD:"Tick what's in your fridge.",
+ search:"Search a dish or cuisine…",
+ pantryCount:(n,max)=>`${n} of ${max} dishes. This level uses up to ${max}; with fewer, it adapts.`,
+ dietTitle:"Diet and allergens", dietHint:"Dishes that don't fit never show up, not even in codes your chat sends.",
+ diet:{veg:"Vegetarian",vegan:"Vegan",gf:"Gluten-free",lf:"Lactose-free",nf:"Nut-free"},
+ codeTitle:"Chat code", codeHint:"Paste a code someone sent you to play the exact same challenge.", load:"Load",
+ codeOk:"Challenge loaded. Same menu, same steps.", codeBad:"That code isn't valid. It starts with BR- or BRX-, like BR-3A-K7QXM.",
+ ovTitle:"OBS overlay", ovHint:"During the challenge only the ticket and timer show. Add the page as a browser source.",
+ ovBg:"Background", ovPos:"Position",
+ ovBgs:{none:"Normal",transparent:"Transparent",green:"Green",magenta:"Magenta"},
+ ovPoss:{bl:"Bottom left",br:"Bottom right",tl:"Top left"},
+ audioTitle:"Sound", audio:{voice:"Voice",music:"Music",sfx:"Effects"},
+ allRegions:"Whole world",
+ customName:"Custom", customCard:"Customize the level", customCardD:"You choose dishes, steps, pace and twists.",
+ cl:{n:["Dishes",v=>v],g:["Steps per dish",v=>v],p:["Time per step",v=>v+" %"],c:["Chewing",v=>v+" s"],t:["Chat twists",v=>v+" %"],h:["Chat steps",v=>v+" %"]},
+ clHint:{n:"How many dishes the order has.",g:"Bite-and-chew rounds per dish.",p:"Less time is harder.",c:"Seconds chewing after each bite.",t:"Chance of an extra twist on each step.",h:"Chance of a pause to talk to chat."},
+ clMult:m=>`Points ×${m}`, clEst:(n,s)=>`${n} steps · ~${Math.max(1,Math.round(s/60))} min`,
+ clSafe:"Even maxed out, every action lasts at least 5 s, you always chew 6 s or more, and there's water between dishes.",
+ myTitle:"Your dishes", myHint:"Create dishes that aren't on the list. They're saved in this browser and travel inside the code when someone plays your challenge.",
+ dfName:"Name", dfCui:"Cuisine (optional)", dfKind:"How it's eaten", dfDiet:"Diet", dfAll:"Allergens", dfAdd:"Add dish",
+ kindOpts:{H:"Bitten (sandwich, pizza…)",F:"With a fork",P:"In pieces",S:"With a spoon",D:"Drink"},
+ dietOpts:{m:"Has meat or fish",v:"Vegetarian",x:"Vegan"},
+ allOpts:{g:"Gluten",l:"Lactose",n:"Nuts",e:"Egg",f:"Fish or seafood"},
+ dfNeed:"Give the dish a name.", dfDup:"You already have that dish.", dfOk:n=>`"${n}" added. Find it under What I have, in Your dishes.`, dfMax:"You've reached 60 dishes. Remove one to add more.",
+ remove:"Remove", useMine:"Let the chef use my dishes too", homemade:"Homemade",
+ longCode:"This code is over 500 characters and may not fit in a Twitch message. Remove custom dishes or shorten their names.",
+ recTitle:"Record the challenge", recHint:"Record a video with the ticket, timer and points on top. When you finish, watch it here and download it, ready to post.",
+ recOpts:{rec:"Record video",cam:"Camera and mic"}, recFmt:{v:"Vertical 9:16",h:"Landscape 16:9"},
+ recOn:"The run will be recorded. The narrator voice isn't in the video; music and effects are.",
+ camFail:"No camera access here, so the video uses an animated background. Hosted on your own site, the camera works.",
+ camOk:"Camera and mic ready.", recNo:"This browser can't record video.",
+ vidTitle:"Your video", vidDl:"Download video", vidMaking:"Putting the video together…", vidSaved:"Video saved.", vidDeclined:"Download cancelled.",
+ vidFail:"Couldn't save here. Open the page in a desktop browser.", vidBusy:"A download is already pending. Try again in a few seconds.",
+ vidInfo:(s,mb,ext)=>`${s} s · ${mb} MB · ${ext.toUpperCase()}`, dare:c=>`Dare to try? !challenge ${c}`, recLabel:"REC",
+ copyCode:"Copy code", copyCmd:"Copy for chat", shuffle:"New menu", copyShop:"Copy list",
+ menu:"Order", shopping:"Shopping list", water:"Water", waterQ:"1 large glass, always close",
+ steps:n=>`${n} steps`, dur:s=>`~${Math.round(s/60)} min`, order:"Order", table:"Stream table",
+ start:"Order up!", needFood:"Tick at least one dish from your fridge.", noFood:"No dishes left with those filters. Remove one.",
+ copied:"Copied.", copyFail:"Couldn't copy. Select the text by hand.",
+ chatCmd:c=>`!challenge ${c} · Bocado Rush. Paste the code on the site and eat the same challenge.`,
+ safety:[["Nobody wins by gulping","Points reward keeping the pace, never speed."],["Pause for free","Space pauses and resumes any time. No penalty."],["Water at every pass","A sip of water between dishes, and A asks for more."],["Small bites","Chew it all and don't talk with your mouth full."]],
+ keys:[["Space","pause"],["A","water break"],["S","skip step"],["M","mute"],["Esc","finish"]],
+ streak:"Streak", points:"Points", next:"Next", end:"End of order",
+ cPause:"Pause", cResume:"Resume", cWater:"Water", cSkip:"Skip", cMute:"Mute", cUnmute:"Sound", cEnd:"Finish",
+ paused:"PAUSED", dish:(i,n,f)=>`Dish ${i}/${n} · ${f}`, stepNo:(i,n)=>`Step ${i}/${n}`,
+ go:"Order up!", ready:"Get ready",
+ kinds:{bite:"BITE",fork:"FORKFUL",piece:"PIECE",spoon:"SPOON",drink:"DRINK",chew:"CHEW",savor:"SAVOR",water:"WATER",chat:"CHAT",xwater:"WATER"},
+ twists:["with your non-dominant hand","with one hand behind your back","with a poker face","in slow motion","staring into the camera","with your eyes closed"],
+ step(s,food,cui){
+  const n=s.n;
+  switch(s.k){
+   case"bite":return[n==1?`Take one bite of ${food}`:`Take ${n} bites of ${food}`,"Small bites, no rush."];
+   case"fork":return[`Eat ${n==1?"one forkful":n+" forkfuls"} of ${food}`,"Fork or fingers, your call."];
+   case"piece":return[n==1?`Eat one piece of ${food}`:`Eat ${n} pieces of ${food}`,n>1?"One at a time, never together.":"Whole or in two bites."];
+   case"spoon":return[`Have ${n==1?"one spoonful":n+" spoonfuls"} of ${food}`,"Blow if it's hot."];
+   case"drink":return[n==0?`Drink half a glass of ${food}`:`Take ${n==1?"one sip":n+" sips"} of ${food}`,"Short sips."];
+   case"chew":return[`Chew for ${s.s} seconds`,"Then swallow calmly."];
+   case"savor":return[`Savor it for ${s.s} seconds`,"Not a word until you swallow."];
+   case"water":return["Sip of water","Pass. Clear your palate for the next dish."];
+   case"xwater":return["Water break","You asked for it. No penalty."];
+   case"chat":return[[`Rate ${food} from 1 to 10 out loud`,"Read a chat message out loud",`Give your best food-critic face for ${food}`,`Chat: which cuisine is ${food} from?`,"Say hi to whoever just joined chat"][s.c], s.c==3?`Answer: ${cui}`:"Mouth empty first."];
+  }
+ },
+ ranks:["Dishwasher with a future","Eager kitchen hand","Line cook","Head chef","Michelin star"],
+ rSteps:"Steps done", rStreak:"Best streak", rTime:"Time",
+ voteT:"Now chat decides", voteD:"Ask them to vote !yes or !no: did you follow the order to the letter?",
+ again:"Replay same challenge", newOne:"New challenge", copyResult:"Copy result", resTicket:"Final ticket",
+ resultTxt:(r,c)=>`Bocado Rush · ${r.level} · ${r.score} pts · ${r.rank}. Dare to try? !challenge ${c}`,
+ levelN:i=>`Level ${i}`, rLevel:(i,n)=>`Level ${i} · ${n}`,
+ sh:{H:(b)=>`1 item · ${b} bites`,F:(b)=>`1 small serving · ${b} forkfuls`,P:(b)=>`${b} ${b==1?"piece":"pieces"}`,S:(b)=>`1 bowl · ${b} spoonfuls`,D:()=>"1 glass"}
+}};
+
+/* ---------- STATE ---------- */
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem("br."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("br."+k,JSON.stringify(v))}catch(e){}}};
+const S={
+ lang:store.get("lang",(navigator.language||"es").startsWith("en")?"en":"es"),
+ level:store.get("level",2), mode:"chef", mask:store.get("mask",0), seed:randSeed(),
+ picked:[], region:-1, ovbg:"none", ovpos:"bl",
+ cl:store.get("cl",{}), dishes:(store.get("dishes",[])||[]).map(cleanDish).filter(Boolean).slice(0,60), guest:[], mine:store.get("mine",false), loadedX:false,
+ audio:store.get("audio",{voice:true,music:true,sfx:true}), challenge:null
+};
+const h=location.hash.replace("#","");
+if(h.startsWith("overlay")){S.ovbg=h.includes("green")?"green":h.includes("magenta")?"magenta":"transparent"}
+const t=()=>T[S.lang];
+const fname=i=>FOODS[i][S.lang=="es"?0:1];
+const cname=i=>CUISINES[i][S.lang=="es"?0:1];
+const fcui=i=>FOODS[i][2]==YOURS?(FOODS[i][6]||t().homemade):cname(FOODS[i][2]);
+
+function randSeed(){let s="";const a=new Uint32Array(5);(crypto||window.msCrypto).getRandomValues(a);for(const x of a)s+=B32[x%32];return s}
+function rngFrom(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+ let a=h>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
+const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1));
+const pick=(r,arr)=>arr[Math.floor(r()*arr.length)];
+
+function allowed(i,mask){const f=FOODS[i];
+ if(mask&1&&f[4]=="m")return false; if(mask&2&&f[4]!="x")return false;
+ if(mask&4&&f[5].includes("g"))return false; if(mask&8&&f[5].includes("l"))return false; if(mask&16&&f[5].includes("n"))return false; return true}
+
+/* ---------- CUSTOM DISHES ---------- */
+const N_BUILTIN=FOODS.length;
+CUISINES.push(["Tus platos","Your dishes",-1]);
+const YOURS=CUISINES.length-1;
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function cleanDish(o){if(!o||typeof o!="object")return null;const n=String(o.n||"").replace(/\s+/g," ").trim().slice(0,40),c=String(o.c||"").replace(/\s+/g," ").trim().slice(0,24);
+ if(!n||!"HFPSD".includes(o.k)||String(o.k).length!=1||!"mvx".includes(o.d)||String(o.d).length!=1)return null;
+ const a=[..."glnef"].filter(x=>String(o.a||"").includes(x)).join("");return{n,c,k:o.k,d:o.d,a}}
+const dishArr=o=>[o.n,o.n,YOURS,o.k,o.d,o.a,o.c];
+const customSpec=i=>{const f=FOODS[i];return[f[0],f[6]||"",f[3],f[4],f[5]]};
+const dishKey=i=>i<N_BUILTIN?String(i):JSON.stringify(customSpec(i));
+
+/* ---------- LEVELS ---------- */
+LEVELS.forEach((L,lvl)=>Object.assign(L,{groups:2+(lvl>=2)+(lvl>=4),maxBite:1+Math.min(2,Math.floor(lvl/2)),maxPiece:lvl>=3?3:2,half:lvl>=3,twistMax:lvl>=3?5:4,chat:.3}));
+const CL_RANGE={n:[1,8,3],g:[1,5,3],p:[60,150,100],c:[6,20,10],t:[0,60,20],h:[0,60,30]};
+function normCl(o){const r={};for(const k in CL_RANGE){const [a,b,d]=CL_RANGE[k];let v=Math.round(Number(o&&o[k]));r[k]=Number.isFinite(v)?Math.min(b,Math.max(a,v)):d}return r}
+function customLevel(cl){cl=normCl(cl);const f=cl.p/100;
+ const mult=Math.min(4,Math.max(1,Math.round((1+(cl.n-2)*.15+(cl.g-2)*.3+(1-f)*2+cl.t/100*2+(cl.c-10)*.05)*4)/4));
+ return{es:"Personalizado",en:"Custom",dishes:cl.n,f,chew:[cl.c,Math.min(22,cl.c+2)],twist:cl.t/100,mult,groups:cl.g,maxBite:cl.g>=4?3:2,maxPiece:cl.g>=3?3:2,half:cl.g>=3,twistMax:5,chat:cl.h/100,custom:true}}
+const levelOf=cfg=>cfg.level==6?customLevel(cfg.cl):LEVELS[cfg.level];
+
+/* ---------- CODES ---------- */
+function makeCode(c){let s=`BR-${c.level+1}${B32[c.mask]}-${c.seed}`;if(c.foods&&c.mode=="home")s+="-"+c.foods.map(i=>i.toString(36).toUpperCase().padStart(2,"0")).join("");return s}
+const b64e=str=>{const by=new TextEncoder().encode(str);let s="";by.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+const b64d=str=>{const s=atob(str.replace(/-/g,"+").replace(/_/g,"/"));return new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(s,ch=>ch.charCodeAt(0)))};
+function makeX(cfg,foods){const o={v:1,l:cfg.level,m:cfg.mask,s:cfg.seed,d:foods.map(i=>i<N_BUILTIN?i:customSpec(i))};
+ if(cfg.level==6){const c=normCl(cfg.cl);o.c=[c.n,c.g,c.p,c.c,c.t,c.h]}return"BRX-"+b64e(JSON.stringify(o))}
+function parseCode(str){
+ const tok=(String(str).match(/BRX?-[A-Za-z0-9_\-]+/i)||[""])[0];
+ if(/^BRX-/i.test(tok)&&tok.length>4)return parseX(tok.slice(4));
+ const m=tok.toUpperCase().match(/^BR-([1-6])([A-Z2-9])-([A-Z2-9]{5})(?:-((?:[0-9A-Z]{2}){1,6}))?$/);
+ if(!m)return null;const mask=B32.indexOf(m[2]);if(mask<0)return null;
+ let foods=null;if(m[4]){foods=m[4].match(/../g).map(x=>parseInt(x,36));if(foods.some(i=>!(i>=0&&i<N_BUILTIN)))return null}
+ return{level:+m[1]-1,mask,seed:m[3],foods,mode:foods?"home":"chef"}}
+function parseX(b){let o;try{if(b.length>2400)return null;o=JSON.parse(b64d(b))}catch(e){return null}
+ if(!o||o.v!==1||!Number.isInteger(o.l)||o.l<0||o.l>6||!Number.isInteger(o.m)||o.m<0||o.m>31||typeof o.s!="string"||!/^[A-Z2-9]{5}$/.test(o.s))return null;
+ if(!Array.isArray(o.d)||o.d.length<1||o.d.length>8)return null;
+ const specs=[];for(const x of o.d){
+  if(Number.isInteger(x)){if(x<0||x>=N_BUILTIN)return null;specs.push(x)}
+  else if(Array.isArray(x)&&x.length==5&&x.every(y=>typeof y=="string")){const d=cleanDish({n:x[0],c:x[1],k:x[2],d:x[3],a:x[4]});if(!d||d.n!==x[0].trim().replace(/\s+/g," "))return null;specs.push(d)}
+  else return null}
+ let cl;if(o.l==6){if(!Array.isArray(o.c)||o.c.length!=6)return null;const ks=Object.keys(CL_RANGE);cl={};
+  for(let i=0;i<6;i++){const [a,z]=CL_RANGE[ks[i]];if(!Number.isInteger(o.c[i])||o.c[i]<a||o.c[i]>z)return null;cl[ks[i]]=o.c[i]}}
+ return{level:o.l,cl,mask:o.m,seed:o.s,mode:"home",x:true,specs}}
+/* turn dish specs from a code into ids, adding unknown custom dishes for this session */
+function resolveSpecs(c,guest){if(!c.specs)return c;c.foods=c.specs.map(sp=>{if(typeof sp=="number")return sp;
+ const key=JSON.stringify([sp.n,sp.c,sp.k,sp.d,sp.a]);for(let i=N_BUILTIN;i<FOODS.length;i++)if(dishKey(i)==key)return i;
+ if(guest)guest.push(sp);FOODS.push(dishArr(sp));return FOODS.length-1});delete c.specs;return c}
+
+/* ---------- GENERATOR ---------- */
+function build(cfg){
+ let r=rngFrom(cfg.seed+"|"+cfg.level+"|"+cfg.mask+"|"+(cfg.foods||[]).join(","));
+ const L=levelOf(cfg);
+ const hasCustom=FOODS.length>N_BUILTIN;
+ let foods;
+ if(cfg.mode=="home"){foods=(cfg.foods||[]).filter(i=>i>=0&&i<FOODS.length&&allowed(i,cfg.mask)).slice(0,Math.max(6,L.dishes))}
+ else{
+  const pool=FOODS.map((_,i)=>i).filter(i=>(i<N_BUILTIN||cfg.mine)&&allowed(i,cfg.mask));
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  foods=[];const used=new Set();let drink=false;
+  for(const i of pool){if(foods.length>=L.dishes)break;const f=FOODS[i];
+   if(used.has(f[2]))continue; if(f[3]=="D"){if(drink)continue;drink=true}
+   foods.push(i);used.add(f[2])}
+  for(const i of pool){if(foods.length>=L.dishes)break;if(!foods.includes(i)&&FOODS[i][3]!="D")foods.push(i)}
+  // drinks last feel natural: put solids first, drink at the end
+  foods.sort((a,b)=>(FOODS[a][3]=="D")-(FOODS[b][3]=="D"));
+ }
+ const ext=!!cfg.x||cfg.level==6||foods.some(i=>i>=N_BUILTIN)||(cfg.mode=="chef"&&!!cfg.mine&&hasCustom);
+ if(ext)r=rngFrom("x|"+cfg.seed+"|"+cfg.level+"|"+JSON.stringify(cfg.level==6?normCl(cfg.cl):0)+"|"+cfg.mask+"|"+foods.map(dishKey).join(";"));
+ const steps=[];const tally={};
+ const dur=x=>Math.max(5,Math.round(x*L.f));
+ foods.forEach((fi,di)=>{
+  const kind=FOODS[fi][3];tally[fi]=0;
+  const groups=kind=="D"?Math.min(2,L.groups):L.groups;
+  for(let g=0;g<groups;g++){
+   let s;
+   const tw=r()<L.twist?ri(r,0,L.twistMax):-1;
+   if(kind=="H"){const n=ri(r,1,L.maxBite);s={k:"bite",n,dur:dur(5+2*n)};tally[fi]+=n}
+   else if(kind=="F"){const n=ri(r,1,2);s={k:"fork",n,dur:dur(6+3*n)};tally[fi]+=n}
+   else if(kind=="P"){const n=ri(r,1,L.maxPiece);s={k:"piece",n,dur:dur(5+4*n)};tally[fi]+=n}
+   else if(kind=="S"){const n=ri(r,1,3);s={k:"spoon",n,dur:dur(4+3*n)};tally[fi]+=n}
+   else{const half=L.half&&r()<.4;const n=half?0:ri(r,1,3);s={k:"drink",n,dur:half?dur(12):dur(5+2*n)}}
+   s.food=fi;s.dish=di;s.pts=100;if(tw>=0){s.twist=tw;s.pts+=50}
+   steps.push(s);
+   if(kind=="S"||kind=="D"){if(kind=="S")steps.push({k:"savor",s:6,dur:6,food:fi,dish:di,pts:40})}
+   else{const sec=Math.max(6,pick(r,L.chew));steps.push({k:"chew",s:sec,dur:sec,food:fi,dish:di,pts:50})}
+   if(r()<L.chat&&g>0)steps.push({k:"chat",c:ri(r,0,4),dur:10,food:fi,dish:di,pts:75});
+  }
+  if(di<foods.length-1)steps.push({k:"water",dur:7,food:fi,dish:di,pts:25});
+ });
+ const total=steps.reduce((a,s)=>a+s.dur,0);
+ const max=Math.round(steps.reduce((a,s)=>a+s.pts,0)*L.mult);
+ return{cfg,L,foods,steps,tally,total,max,ext,code:ext?makeX(cfg,foods):makeCode({...cfg,foods})};
+}
+function estMinutes(lvl){let a=0;for(let i=0;i<6;i++)a+=build({level:lvl,mask:0,seed:"AAAA"+B32[i],mode:"chef"}).total;return Math.max(1,Math.round(a/6/60))}
+const EST=LEVELS.map((_,i)=>estMinutes(i));
+S.cl=normCl(S.cl);if(!(S.level>=0&&S.level<=6))S.level=2;
+const curL=()=>levelOf({level:S.level,cl:S.cl});
+const lvLabel=C=>C.cfg.level==6?`${t().customName} · ×${C.L.mult}`:`${t().levelN(C.cfg.level+1)} · ${C.L[S.lang]}`;
+/* rebuild the custom part of FOODS, keeping picked dishes by content */
+function syncFoods(){const keys=S.picked.map(dishKey);FOODS.length=N_BUILTIN;S.dishes.concat(S.guest).forEach(d=>FOODS.push(dishArr(d)));
+ S.picked=keys.map(k=>{for(let i=0;i<FOODS.length;i++)if(dishKey(i)==k)return i;return -1}).filter(i=>i>=0)}
+syncFoods();
+
+/* ---------- RENDER SETUP ---------- */
+function applyText(){
+ document.documentElement.lang=S.lang;
+ document.querySelectorAll("[data-i]").forEach(el=>{const v=t()[el.dataset.i];if(typeof v=="string")el.innerHTML=v});
+ $("lang-es").setAttribute("aria-pressed",S.lang=="es");$("lang-en").setAttribute("aria-pressed",S.lang=="en");
+ $("facts").innerHTML=t().facts(N_BUILTIN,CUISINES.length-1).map(f=>`<span class="fact">${f}</span>`).join("");
+ $("foodsearch").placeholder=t().search;
+ $("safety").innerHTML=t().safety.map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join("");
+ $("keys").innerHTML=t().keys.map(([k,d])=>`<span><kbd>${k}</kbd> ${d}</span>`).join("");
+ document.querySelector("#c-pause kbd").textContent=S.lang=="es"?"Espacio":"Space";
+ renderLevels();renderMine();renderDiets();renderOverlay();renderAudio();renderRec();renderPantry();renderTicket();
+}
+function renderLevels(){
+ $("levels").innerHTML=LEVELS.map((L,i)=>`<button class="lvl" data-l="${i}" aria-pressed="${S.level==i}"><span class="n">${t().levelN(i+1).toUpperCase()}</span><span class="t">${L[S.lang]}</span><span class="d">${t().lvlDesc(L,EST[i])}</span><span class="heat">${[0,1,2,3,4,5].map(j=>`<i class="${j<=i?"on":""}"></i>`).join("")}</span></button>`).join("")
+  +`<button class="lvl wide" data-l="6" aria-pressed="${S.level==6}"><span><span class="t">${t().customCard}</span><span class="d" style="display:block">${t().customCardD}</span></span><span class="n">${t().clMult(curL().mult).toUpperCase()}</span></button>`;
+ $("custompanel").hidden=S.level!=6;
+ if(S.level==6&&!$("sliders").children.length||S.level==6&&$("sliders").dataset.lang!=S.lang){
+  $("sliders").dataset.lang=S.lang;
+  $("sliders").innerHTML=Object.keys(CL_RANGE).map(k=>{const [a,b]=CL_RANGE[k];return`<label class="sl" for="cl-${k}"><span class="top2"><span>${t().cl[k][0]}</span><output id="clo-${k}"></output></span><input type="range" id="cl-${k}" data-cl="${k}" min="${a}" max="${b}" step="${k=="p"||k=="t"||k=="h"?5:1}" value="${S.cl[k]}"><small>${t().clHint[k]}</small></label>`}).join("")}
+ updateClOut();
+}
+function updateClOut(){if(S.level!=6)return;for(const k in CL_RANGE){const o=$("clo-"+k);if(o)o.textContent=t().cl[k][1](S.cl[k])}
+ $("cl-mult").textContent=t().clMult(curL().mult);const C=S.challenge;$("cl-est").textContent=C&&C.cfg.level==6?t().clEst(C.steps.length,C.total):""}
+function renderMine(){
+ const sel=(id,opts)=>{const el=$(id),v=el.value;el.innerHTML=Object.entries(opts).map(([k,n])=>`<option value="${k}">${n}</option>`).join("");if(v)el.value=v};
+ sel("df-kind",t().kindOpts);sel("df-diet",t().dietOpts);
+ const on=new Set([...$("df-all").querySelectorAll('[aria-pressed="true"]')].map(b=>b.dataset.al));
+ $("df-all").innerHTML=Object.entries(t().allOpts).map(([k,n])=>`<button type="button" class="chip" data-al="${k}" aria-pressed="${on.has(k)}">${n}</button>`).join("");
+ $("df-cui").placeholder=t().homemade;
+ $("mydishes").innerHTML=S.dishes.map((d,j)=>`<li><span>${esc(d.n)}<small>${esc(d.c||t().homemade)} · ${esc(t().kindOpts[d.k])} · ${esc(t().dietOpts[d.d])}${d.a?" · "+[...d.a].map(x=>t().allOpts[x]).join(", "):""}</small></span><button type="button" data-del="${j}">${t().remove}</button></li>`).join("");
+ $("usemine").setAttribute("aria-pressed",S.mine);$("usemine").hidden=!S.dishes.length&&!S.mine;
+}
+function renderDiets(){$("diets").innerHTML=DIETS.map(d=>`<button class="chip" data-d="${d.bit}" aria-pressed="${!!(S.mask&d.bit)}">${t().diet[d.k]}</button>`).join("")}
+function renderOverlay(){
+ $("ovbg").innerHTML=Object.entries(t().ovBgs).map(([k,v])=>`<button data-ob="${k}" aria-pressed="${S.ovbg==k}">${v}</button>`).join("");
+ $("ovpos").innerHTML=Object.entries(t().ovPoss).map(([k,v])=>`<button data-op="${k}" aria-pressed="${S.ovpos==k}">${v}</button>`).join("");
+}
+function renderAudio(){$("audio").innerHTML=Object.entries(t().audio).map(([k,v])=>`<button class="chip" data-a="${k}" aria-pressed="${!!S.audio[k]}">${v}</button>`).join("")}
+function renderPantry(){
+ $("mode-chef").setAttribute("aria-pressed",S.mode=="chef");$("mode-home").setAttribute("aria-pressed",S.mode=="home");
+ $("pantry").hidden=S.mode!="home";if(S.mode!="home")return;
+ $("regions").innerHTML=[[-1,t().allRegions]].concat(REGIONS.map((r,i)=>[i,r[S.lang=="es"?0:1]])).map(([i,n])=>`<button class="chip" data-r="${i}" aria-pressed="${S.region==i}">${n}</button>`).join("");
+ const q=$("foodsearch").value.trim().toLowerCase();
+ S.picked=S.picked.filter(i=>allowed(i,S.mask));
+ let html="";
+ [YOURS].concat(CUISINES.map((_,i)=>i).filter(i=>i!=YOURS)).forEach(ci=>{const c=CUISINES[ci];
+  if(S.region>=0&&c[2]!=S.region&&ci!=YOURS)return;
+  const items=FOODS.map((f,i)=>i).filter(i=>FOODS[i][2]==ci&&allowed(i,S.mask)&&(!q||fname(i).toLowerCase().includes(q)||fcui(i).toLowerCase().includes(q)||cname(ci).toLowerCase().includes(q)));
+  if(!items.length)return;
+  html+=`<div><h4>${cname(ci)}</h4><div class="chips">${items.map(i=>{const on=S.picked.includes(i);return`<button class="fchip" data-f="${i}" aria-pressed="${on}" ${!on&&S.picked.length>=curL().dishes?"disabled":""}>${esc(fname(i))}</button>`}).join("")}</div></div>`;
+ });
+ $("foodlist").innerHTML=html||`<p class="hint">—</p>`;
+ $("pantrycount").textContent=t().pantryCount(S.picked.length,curL().dishes);
+}
+function currentCfg(){const c={level:S.level,mask:S.mask,seed:S.seed,mode:S.mode,mine:S.mine,foods:S.mode=="home"?S.picked.slice(0,curL().dishes):null};
+ if(S.level==6)c.cl={...S.cl};if(S.loadedX)c.x=true;return c}
+function renderTicket(){
+ const C=build(currentCfg());S.challenge=C;
+ $("tk-no").textContent=`${t().order} #${(parseInt(S.seed,36)%9000+1000)||1000} · ${t().table}`;
+ const d=new Date();$("tk-time").textContent=d.toLocaleTimeString(S.lang,{hour:"2-digit",minute:"2-digit"});
+ $("tk-code").textContent=C.code;$("tk-code").style.fontSize=C.code.length>40?"13px":"";
+ if(!C.foods.length){
+  $("tk-menu").innerHTML=`<li><span class="nm">${S.mode=="home"?t().needFood:t().noFood}</span></li>`;$("tk-shop").innerHTML="";
+  $("tk-steps").textContent="—";$("tk-dur").textContent="";$("start").disabled=true;return}
+ $("start").disabled=false;
+ $("tk-menu").innerHTML=C.foods.map((fi,i)=>`<li><span class="nm">${i+1}. ${esc(fname(fi))}<small>${esc(fcui(fi))}</small></span><span class="q">${t().kinds[{H:"bite",F:"fork",P:"piece",S:"spoon",D:"drink"}[FOODS[fi][3]]]}</span></li>`).join("");
+ $("tk-shop").innerHTML=shopLines(C).map(([a,b])=>`<li><span class="nm">${esc(a)}</span><span class="q">${esc(b)}</span></li>`).join("");
+ $("tk-steps").textContent=t().steps(C.steps.length);$("tk-dur").textContent=t().dur(C.total);
+ const sm=$("sidemsg");if(C.code.length>500){sm.textContent=t().longCode;sm.className="msg err";sm.dataset.long=1}else if(sm.dataset.long){sm.textContent="";delete sm.dataset.long}
+ updateClOut();
+}
+function shopLines(C){return C.foods.map(fi=>[fname(fi),t().sh[FOODS[fi][3]](Math.max(1,C.tally[fi]))]).concat([[t().water,t().waterQ]])}
+
+/* ---------- COPY ---------- */
+async function copy(text,msgEl){try{await navigator.clipboard.writeText(text);msgEl.textContent=t().copied;msgEl.className="msg"}catch(e){msgEl.textContent=t().copyFail+" "+text;msgEl.className="msg err"}
+ clearTimeout(copy.tm);copy.tm=setTimeout(()=>{if(msgEl.textContent.startsWith(t().copied))msgEl.textContent=""},2500)}
+
+/* ---------- AUDIO ---------- */
+let AC=null,musicTimer=null,musicStep=0,musicNext=0;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state=="suspended")AC.resume();return AC}
+function tone(freq,len,type,vol,when){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type||"sine";o.frequency.value=freq;
+ const t0=when||a.currentTime;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+len);o.connect(g).connect(OUT());o.start(t0);o.stop(t0+len+.05)}
+const sfx={
+ tick(){if(S.audio.sfx)tone(880,.08,"square",.05)},
+ step(){if(S.audio.sfx){tone(660,.12,"triangle",.12);tone(990,.18,"triangle",.1,(ac()||{currentTime:0}).currentTime+.1)}},
+ bell(){if(!S.audio.sfx)return;const a=ac();if(!a)return;[1318,1760,2093].forEach((f,i)=>tone(f,.9,"sine",.09,a.currentTime+i*.12))},
+ go(){if(S.audio.sfx)tone(523,.3,"sawtooth",.06)}
+};
+const NOTES={A2:110,F2:87.31,C3:130.81,G2:98,A3:220,C4:261.63,E4:329.63,F3:174.61,A4:440,G3:196,B3:246.94,D4:293.66};
+const PROG=[["A2",["A3","C4","E4"]],["F2",["F3","A3","C4"]],["C3",["G3","C4","E4"]],["G2",["G3","B3","D4"]]];
+function musicStart(){if(!S.audio.music||musicTimer)return;const a=ac();if(!a)return;musicNext=a.currentTime+.05;musicStep=0;
+ musicTimer=setInterval(()=>{const a=ac();const spb=60/100/2;while(musicNext<a.currentTime+.2){const bar=Math.floor(musicStep/8)%4,b=musicStep%8,[bass,ch]=PROG[bar];
+  if(b==0||b==3||b==6)tone(NOTES[bass],.35,"triangle",.07,musicNext);
+  tone(NOTES[ch[b%3]]*(b>=4?2:1),.16,"sine",.025,musicNext);
+  if(b%2==1)tone(6000,.02,"square",.006,musicNext);
+  musicNext+=spb;musicStep++}},60)}
+function musicStop(){clearInterval(musicTimer);musicTimer=null}
+function speak(text){if(!S.audio.voice||!("speechSynthesis" in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=S.lang=="es"?"es-ES":"en-US";u.rate=1.05;
+ const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith(S.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- RECORDING ---------- */
+const REC={on:store.get("rec",false),cam:store.get("cam",false),fmt:store.get("recfmt","v"),cv:$("reccanvas"),ctx:null,video:null,camStream:null,recorder:null,chunks:[],blob:null,url:null,ext:"webm",phase:"idle",countText:"",t0:0,timer:null,camOk:false};
+let MASTER=null,REC_DEST=null,DL=null;
+(async()=>{try{DL=await window.claude?.use?.("downloads")}catch(e){DL=null}})();
+function OUT(){const a=ac();if(!MASTER){MASTER=a.createGain();MASTER.connect(a.destination)}return MASTER}
+const canRecord=()=>typeof MediaRecorder!="undefined"&&!!HTMLCanvasElement.prototype.captureStream;
+function renderRec(){
+ $("recopts").innerHTML=Object.entries(t().recOpts).map(([k,v])=>`<button class="chip" data-rc="${k}" aria-pressed="${!!REC[k=="rec"?"on":"cam"]}" ${k=="cam"&&!REC.on?"disabled":""}>${v}</button>`).join("");
+ $("recfmt").innerHTML=Object.entries(t().recFmt).map(([k,v])=>`<button data-rf="${k}" aria-pressed="${REC.fmt==k}">${v}</button>`).join("");
+ $("recfmt").hidden=!REC.on;
+ const m=$("recmsg");if(!canRecord()){m.textContent=t().recNo;m.className="msg err"}else if(REC.on&&!m.dataset.keep){m.textContent=t().recOn;m.className="msg"}else if(!REC.on){m.textContent="";delete m.dataset.keep}
+}
+async function toggleRecOpt(k){
+ if(k=="rec"){REC.on=!REC.on;store.set("rec",REC.on)}
+ else{REC.cam=!REC.cam;store.set("cam",REC.cam);const m=$("recmsg");
+  if(REC.cam){const ok=await getCam();m.textContent=ok?t().camOk:t().camFail;m.className=ok?"msg":"msg err";m.dataset.keep=1;if(!ok){REC.cam=false;store.set("cam",false)}}
+  else{stopCam();delete m.dataset.keep}}
+ renderRec()}
+async function getCam(){
+ if(REC.camStream)return true;
+ try{const v=REC.fmt=="v";REC.camStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:v?720:1280},height:{ideal:v?1280:720},facingMode:"user"},audio:{echoCancellation:true,noiseSuppression:true}});
+  if(!REC.video){REC.video=document.createElement("video");REC.video.muted=true;REC.video.playsInline=true}
+  REC.video.srcObject=REC.camStream;await REC.video.play().catch(()=>{});return true}
+ catch(e){REC.camStream=null;return false}}
+function stopCam(){if(REC.camStream){REC.camStream.getTracks().forEach(t=>t.stop());REC.camStream=null}}
+function pickMime(){const list=[["video/mp4;codecs=avc1.42E01E,mp4a.40.2","mp4"],["video/mp4","mp4"],["video/webm;codecs=vp9,opus","webm"],["video/webm;codecs=vp8,opus","webm"],["video/webm","webm"]];
+ for(const [m,e] of list){try{if(MediaRecorder.isTypeSupported(m))return[m,e]}catch(x){}}return["",""]}
+async function recStart(){
+ if(!REC.on||!canRecord())return;
+ if(REC.cam&&!(await getCam())){const m=$("recmsg");m.textContent=t().camFail;m.className="msg err"}
+ const v=REC.fmt=="v",W=v?720:1280,H=v?1280:720;REC.cv.width=W;REC.cv.height=H;REC.ctx=REC.cv.getContext("2d");
+ const a=ac();OUT();REC_DEST=a.createMediaStreamDestination();MASTER.connect(REC_DEST);
+ if(REC.camStream&&REC.camStream.getAudioTracks().length){try{REC.mic=a.createMediaStreamSource(REC.camStream);REC.mic.connect(REC_DEST)}catch(e){}}
+ const stream=REC.cv.captureStream(30);REC_DEST.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));
+ const [mime,ext]=pickMime();REC.ext=ext||"webm";
+ try{REC.recorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5e6}:{videoBitsPerSecond:5e6})}catch(e){REC.recorder=null;return}
+ REC.chunks=[];REC.recorder.ondataavailable=e=>{if(e.data&&e.data.size)REC.chunks.push(e.data)};
+ REC.recorder.onstop=recDone;
+ if(REC.url){URL.revokeObjectURL(REC.url);REC.url=null}REC.blob=null;$("r-vid").hidden=true;
+ REC.recorder.start(1000);REC.t0=performance.now();REC.phase="count";
+ REC.cv.hidden=false;$("p-rec").hidden=false;
+ clearInterval(REC.timer);REC.timer=setInterval(drawRec,1000/30)}
+function recStop(){
+ if(!REC.recorder||REC.recorder.state=="inactive")return;
+ REC.phase="end";$("r-vid").hidden=false;$("r-video").removeAttribute("src");$("r-video").hidden=true;$("r-dl").disabled=true;$("r-vidinfo").textContent="";
+ $("r-vidmsg").textContent=t().vidMaking;$("r-vidmsg").className="msg";
+ setTimeout(()=>{try{REC.recorder.stop()}catch(e){}},3500)}
+function recDone(){
+ clearInterval(REC.timer);REC.phase="idle";REC.cv.hidden=true;$("p-rec").hidden=true;
+ try{MASTER.disconnect(REC_DEST)}catch(e){}if(REC.mic){try{REC.mic.disconnect()}catch(e){}REC.mic=null}
+ if(!REC.chunks.length){$("r-vidmsg").textContent=t().recNo;$("r-vidmsg").className="msg err";return}
+ REC.blob=new Blob(REC.chunks,{type:REC.chunks[0].type||"video/"+REC.ext});REC.url=URL.createObjectURL(REC.blob);
+ const vEl=$("r-video");vEl.src=REC.url;vEl.hidden=false;$("r-dl").disabled=false;
+ const secs=Math.round((performance.now()-REC.t0)/1000);$("r-vidinfo").textContent=t().vidInfo(secs,(REC.blob.size/1048576).toFixed(1),REC.ext);
+ $("r-vidmsg").textContent=""}
+async function recDownload(){
+ if(!REC.blob)return;const code=lastRun?lastRun.C.code:"reto";const filename=`bocado-rush-${code}.${REC.ext}`;const m=$("r-vidmsg");
+ if(DL){try{await DL.save({filename,data:REC.blob});m.textContent=t().vidSaved;m.className="msg"}
+  catch(e){const c=e&&e.code;m.textContent=c=="declined"?t().vidDeclined:c=="rate_limited"?t().vidBusy:t().vidFail;m.className=c=="declined"?"msg":"msg err"}return}
+ try{const a=document.createElement("a");a.href=REC.url;a.download=filename;document.body.appendChild(a);a.click();a.remove()}catch(e){m.textContent=t().vidFail;m.className="msg err"}}
+/* canvas frame */
+const CF={paper:"#fbf5e6",ink:"#231e19",inkSoft:"#6b6155",saffron:"#ffb627",chili:"#ef5b3a",bg:"#17141c",kind:{chew:"#8a4b0f",savor:"#8a4b0f",water:"#1d6b8f",xwater:"#1d6b8f",chat:"#6a3c96"}};
+function rr(c,x,y,w,h,r){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h)}
+function wrap(c,text,maxW){const words=String(text).split(" ");const lines=[];let line="";for(const w of words){const tt=line?line+" "+w:w;if(c.measureText(tt).width>maxW&&line){lines.push(line);line=w}else line=tt}if(line)lines.push(line);return lines}
+function fitText(c,text,maxW,maxLines,size,min,weight,family){let s=size,lines;do{c.font=`${weight} ${s}px ${family}`;lines=wrap(c,text,maxW);s-=2}while(lines.length>maxLines&&s>min);return{lines,size:s+2}}
+function drawRec(){
+ const c=REC.ctx;if(!c)return;const W=REC.cv.width,H=REC.cv.height,v=H>W,now=performance.now()/1000,U=Math.min(W,H)/720;
+ const disp="'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif",mono="'IBM Plex Mono', ui-monospace, monospace",body="Inter, system-ui, sans-serif";
+ // background
+ const vid=REC.video;
+ if(REC.camStream&&vid&&vid.videoWidth){const s=Math.max(W/vid.videoWidth,H/vid.videoHeight),dw=vid.videoWidth*s,dh=vid.videoHeight*s;
+  c.save();c.translate(W,0);c.scale(-1,1);c.drawImage(vid,(W-dw)/2,(H-dh)/2,dw,dh);c.restore()}
+ else{c.fillStyle=CF.bg;c.fillRect(0,0,W,H);
+  for(const [col,ph,rad] of [[CF.saffron,0,.55],[CF.chili,2.1,.5],["#6a3c96",4.2,.6]]){const x=W*(.5+.35*Math.cos(now*.35+ph)),y=H*(.5+.3*Math.sin(now*.28+ph));
+   const g=c.createRadialGradient(x,y,0,x,y,Math.max(W,H)*rad);g.addColorStop(0,col+"55");g.addColorStop(1,col+"00");c.fillStyle=g;c.fillRect(0,0,W,H)}
+  // dish ticker
+  const C=(G&&G.C)||(lastRun&&lastRun.C);if(C){c.save();c.globalAlpha=.08;c.fillStyle="#fff";c.font=`800 ${110*U}px ${disp}`;const txt=C.foods.map(fname).join("  ·  ")+"  ·  ";const tw=c.measureText(txt).width||1;
+   for(let row=0;row<6;row++){const y=H*.18+row*H*.17;const off=((now*40*(row%2?1:-1))%tw+tw)%tw;for(let x=-off;x<W;x+=tw)c.fillText(txt,x,y)}c.restore()}}
+ // top band
+ const band=v?120*U:90*U;const grd=c.createLinearGradient(0,0,0,band*1.6);grd.addColorStop(0,"rgba(0,0,0,.65)");grd.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=grd;c.fillRect(0,0,W,band*1.6);
+ const pad=36*U;c.textBaseline="alphabetic";c.fillStyle="#fff";c.font=`800 ${38*U}px ${disp}`;c.fillText("Bocado",pad,pad+30*U);const bw=c.measureText("Bocado").width;c.fillStyle=CF.saffron;c.fillText("Rush",pad+bw,pad+30*U);
+ const run=G||lastRun;const code=run?run.C.code:"";c.font=`600 ${22*U}px ${mono}`;c.fillStyle="rgba(255,255,255,.85)";c.textAlign="right";c.fillText(code.length>16?code.slice(0,14)+"…":code,W-pad,pad+26*U);c.textAlign="left";
+ if(G&&G.steps.length){const pw=W-pad*2,py=pad+50*U;c.fillStyle="rgba(255,255,255,.25)";rr(c,pad,py,pw,8*U,4*U);c.fill();c.fillStyle=CF.saffron;rr(c,pad,py,pw*Math.max(0,G.i)/G.steps.length,8*U,4*U);c.fill()}
+ // phases
+ if(REC.phase=="count"){c.fillStyle="rgba(0,0,0,.35)";c.fillRect(0,0,W,H);c.textAlign="center";c.fillStyle=CF.saffron;c.font=`800 ${(REC.countText.length>2?110:300)*U}px ${disp}`;c.fillText(REC.countText,W/2,H/2+60*U);
+  c.fillStyle="#fff";c.font=`600 ${34*U}px ${body}`;c.fillText(t().ready,W/2,H/2+140*U);c.textAlign="left"}
+ else if(REC.phase=="end"&&lastRun){const R=lastRun.result;c.fillStyle="rgba(23,20,28,.82)";c.fillRect(0,0,W,H);c.textAlign="center";
+  c.fillStyle="rgba(255,255,255,.7)";c.font=`600 ${26*U}px ${mono}`;c.fillText(lvLabel(lastRun.C).toUpperCase(),W/2,H*.36);
+  const f=fitText(c,t().ranks[R.ri],W-pad*2,2,96*U,40*U,800,disp);c.fillStyle="#fff";f.lines.forEach((l,i)=>c.fillText(l,W/2,H*.36+f.size*1.1*(i+1)));
+  const yy=H*.36+f.size*1.1*f.lines.length+70*U;c.fillStyle=CF.saffron;c.font=`600 ${60*U}px ${mono}`;c.fillText(lastRun.score.toLocaleString(S.lang)+" pts",W/2,yy);
+  c.fillStyle="#fff";c.font=`600 ${28*U}px ${body}`;c.fillText(t().dare(lastRun.C.code),W/2,yy+70*U);c.textAlign="left"}
+ else if(G&&G.steps[G.i]){const s=G.steps[G.i];const [a,b]=stepText(s);
+  // ticket
+  const tw=v?W-pad*2:W*.58,tx=pad;const ip=28*U,inner=tw-ip*2;
+  const big=fitText(c,a,inner,v?4:3,(v?68:60)*U,30*U,800,disp);c.font=`500 ${24*U}px ${body}`;const subL=wrap(c,b,inner);
+  let th=ip+40*U+18*U+big.lines.length*big.size*1.05+(s.twist!=null?58*U:0)+subL.length*32*U+ip;
+  const ty=H-th-pad-(v?60*U:0);
+  c.save();c.shadowColor="rgba(0,0,0,.35)";c.shadowBlur=30*U;c.shadowOffsetY=10*U;c.fillStyle=CF.paper;rr(c,tx,ty,tw,th,16*U);c.fill();c.restore();
+  let y=ty+ip;c.font=`600 ${20*U}px ${mono}`;const kl=t().kinds[s.k];const kw=c.measureText(kl).width+24*U;c.fillStyle=CF.kind[s.k]||CF.ink;rr(c,tx+ip,y,kw,38*U,7*U);c.fill();
+  c.fillStyle=CF.paper;c.fillText(kl,tx+ip+12*U,y+26*U);
+  c.fillStyle=CF.inkSoft;c.textAlign="right";c.fillText(t().stepNo(G.i+1,G.steps.length),tx+tw-ip,y+26*U);c.textAlign="left";
+  y+=40*U+18*U;c.fillStyle=CF.ink;c.font=`800 ${big.size}px ${disp}`;for(const l of big.lines){y+=big.size*.95;c.fillText(l,tx+ip,y);y+=big.size*.1}
+  if(s.twist!=null){y+=14*U;c.font=`700 ${24*U}px ${body}`;const tt=t().twists[s.twist];const w2=Math.min(inner,c.measureText(tt).width+24*U);c.fillStyle=CF.chili;rr(c,tx+ip,y,w2,40*U,8*U);c.fill();c.fillStyle="#fff";c.fillText(tt,tx+ip+12*U,y+28*U);y+=44*U}
+  c.fillStyle=CF.inkSoft;c.font=`500 ${24*U}px ${body}`;for(const l of subL){y+=32*U;c.fillText(l,tx+ip,y)}
+  // timer
+  const r=(v?92:84)*U,cx=W-pad-r,cy=v?band+r+40*U:H-pad-r-10*U;const frac=Math.max(0,G.left)/s.dur;
+  c.lineWidth=16*U;c.strokeStyle="rgba(0,0,0,.45)";c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.stroke();
+  c.strokeStyle=G.left<=3?CF.chili:CF.saffron;c.lineCap="round";c.beginPath();c.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*frac);c.stroke();
+  c.fillStyle="rgba(0,0,0,.35)";c.beginPath();c.arc(cx,cy,r-8*U,0,Math.PI*2);c.fill();
+  c.textAlign="center";c.fillStyle="#fff";c.font=`800 ${r*.9}px ${disp}`;c.fillText(Math.ceil(Math.max(0,G.left)),cx,cy+r*.32);
+  c.font=`600 ${24*U}px ${mono}`;c.fillText(G.score.toLocaleString(S.lang)+" pts",cx,cy+r+44*U);
+  if(G.paused){c.fillStyle=CF.saffron;c.fillText(t().paused,cx,cy+r+78*U)}
+  c.textAlign="left"}
+ // rec clock in UI
+ const el=Math.floor((performance.now()-REC.t0)/1000);$("p-rec").textContent=`${t().recLabel} ${Math.floor(el/60)}:${String(el%60).padStart(2,"0")}`}
+
+/* ---------- PLAY ---------- */
+let G=null,raf=0,wake=null;
+function show(id){["setup","play","results"].forEach(x=>$(x).hidden=x!=id);$("topbar").hidden=id=="play"&&S.ovbg!="none";
+ const root=document.documentElement;root.classList.remove("ov","ov-transparent","ov-green","ov-magenta","ov-right","ov-top");
+ if(id=="play"&&S.ovbg!="none"){root.classList.add("ov","ov-"+S.ovbg);if(S.ovpos=="br")root.classList.add("ov-right");if(S.ovpos=="tl")root.classList.add("ov-top")}
+ window.scrollTo(0,0)}
+async function startChallenge(C){
+ ac();G={C,steps:C.steps.map(s=>({...s})),i:-1,score:0,streak:0,best:0,done:0,paused:false,left:0,startedAt:0,elapsed:0,last:0};
+ show("play");$("p-level").textContent=lvLabel(C);$("p-code").textContent=C.ext?"BRX":C.code;
+ try{wake=await navigator.wakeLock?.request("screen")}catch(e){}
+ await recStart();
+ const cd=$("countdown");cd.hidden=false;
+ for(const n of[3,2,1]){REC.countText=String(n);cd.innerHTML=`<div>${n}<small>${t().ready}</small></div>`;sfx.tick();if(n==3)speak(t().ready);await wait(900)}
+ REC.countText=t().go;cd.innerHTML=`<div style="font-size:.45em">${t().go}</div>`;sfx.go();speak(t().go);await wait(700);cd.hidden=true;
+ if(!G)return;REC.phase="play";musicStart();G.startedAt=performance.now();G.last=G.startedAt;nextStep();raf=requestAnimationFrame(loop)}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function stepText(s){return t().step(s,s.food!=null?fname(s.food):"",s.food!=null?fcui(s.food):"")}
+function nextStep(){
+ G.i++;if(G.i>=G.steps.length)return finish();
+ const s=G.steps[G.i];G.left=s.dur;G.lastTick=Math.ceil(s.dur);
+ renderStep(true);sfx.step();
+ const [a,b]=stepText(s);speak(a+(s.twist!=null?", "+t().twists[s.twist]:"")+". "+(s.k=="chat"&&s.c==3?"":b));
+}
+function renderStep(animate){
+ const s=G.steps[G.i];if(!s)return;const [a,b]=stepText(s);const C=G.C;
+ const k=$("p-kind");k.textContent=t().kinds[s.k];k.className="kind k-"+(s.k=="xwater"?"water":s.k);
+ $("p-instr").textContent=a;$("p-sub").textContent=s.k=="chat"&&s.c==3?b:b;
+ $("p-twistwrap").hidden=s.twist==null;if(s.twist!=null)$("p-twist").textContent=t().twists[s.twist];
+ $("p-stepno").textContent=t().stepNo(G.i+1,G.steps.length);
+ const dishTxt=t().dish(s.dish+1,C.foods.length,fname(C.foods[s.dish]));$("p-dish").textContent=dishTxt;$("ov-dish").textContent=dishTxt;
+ const nx=G.steps[G.i+1];$("p-next").textContent=nx?stepText(nx)[0]+(nx.twist!=null?" · "+t().twists[nx.twist]:""):t().end;
+ const pr=(G.i/G.steps.length*100)+"%";$("p-prog").style.width=pr;$("ov-prog").style.width=pr;
+ $("p-score").textContent=G.score;$("ov-score").textContent=G.score+" pts";$("p-streak").textContent=G.streak;
+ $("c-pause-t").textContent=G.paused?t().cResume:t().cPause;$("c-mute-t").textContent=allMuted()?t().cUnmute:t().cMute;
+ $("p-paused").hidden=!G.paused;$("p-paused").textContent=t().paused;
+ if(animate){const el=$("p-ticket");el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}
+}
+function loop(now){
+ if(!G)return;const dt=(now-G.last)/1000;G.last=now;
+ if(!G.paused){G.elapsed+=dt;G.left-=dt;
+  const sec=Math.ceil(Math.max(0,G.left));if(sec<G.lastTick){G.lastTick=sec;if(sec<=3&&sec>0)sfx.tick()}
+  if(G.left<=0){complete(true);}}
+ const s=G.steps[G.i];if(s){const frac=Math.max(0,G.left)/s.dur;$("arc").style.strokeDashoffset=(326.7*(1-frac)).toFixed(1);
+  $("p-num").textContent=Math.ceil(Math.max(0,G.left));$("dial").classList.toggle("low",G.left<=3)}
+ raf=requestAnimationFrame(loop)}
+function complete(ok){const s=G.steps[G.i];if(!s)return;
+ if(ok&&s.k!="xwater"){G.score+=Math.round(s.pts*G.C.L.mult);G.done++;G.streak++;G.best=Math.max(G.best,G.streak)}else if(!ok){G.streak=0}
+ nextStep()}
+function togglePause(){if(!G)return;G.paused=!G.paused;if(G.paused){musicStop();try{speechSynthesis.cancel()}catch(e){}}else{musicStart();G.last=performance.now()}renderStep(false)}
+function waterBreak(){if(!G||!G.steps[G.i])return;const cur=G.steps[G.i];
+ if(cur.k=="water"||cur.k=="xwater"){G.left+=10;return}
+ cur.interrupted=true;
+ G.steps.splice(G.i+1,0,{k:"xwater",dur:10,food:cur.food,dish:cur.dish,pts:0},{...cur,interrupted:false,dur:Math.max(cur.dur,6)});
+ // current step is paused out: jump into water now, then repeat the interrupted step
+ G.i++;G.left=10;G.lastTick=10;if(G.paused){G.paused=false;musicStart();G.last=performance.now()}renderStep(true);sfx.step();speak(stepText(G.steps[G.i])[0])}
+function allMuted(){return!S.audio.voice&&!S.audio.music&&!S.audio.sfx}
+function toggleMute(){if(allMuted()){S.audio=store.get("audio",{voice:true,music:true,sfx:true});if(allMuted())S.audio={voice:true,music:true,sfx:true}}
+ else{store.set("audio",S.audio);S.audio={voice:false,music:false,sfx:false}}
+ if(S.audio.music&&G&&!G.paused)musicStart();else musicStop();if(!S.audio.voice)try{speechSynthesis.cancel()}catch(e){}
+ if(G)renderStep(false);renderAudio()}
+function finish(){
+ cancelAnimationFrame(raf);musicStop();$("countdown").hidden=true;sfx.bell();try{wake&&wake.release()}catch(e){}
+ const C=G.C,pct=C.max?G.score/C.max:0;const ri=pct>=.95?4:pct>=.8?3:pct>=.6?2:pct>=.4?1:0;
+ const scored=G.steps.filter(s=>s.k!="xwater"&&!s.interrupted).length;
+ const res={level:lvLabel(C),score:G.score.toLocaleString(S.lang),rank:t().ranks[ri]};
+ G.result={...res,ri,done:G.done,scored,best:G.best,elapsed:G.elapsed};
+ const keep=G;G=null;lastRun=keep;renderResults();show("results");recStop();
+ speak(res.rank+". "+res.score+" "+(S.lang=="es"?"puntos":"points"));}
+let lastRun=null;
+function renderResults(){if(!lastRun)return;const R=lastRun.result,C=lastRun.C;
+ $("r-level").textContent=lvLabel(C);$("r-rank").textContent=t().ranks[R.ri];
+ $("r-score").textContent=lastRun.score.toLocaleString(S.lang)+" / "+C.max.toLocaleString(S.lang)+" pts";
+ $("r-steps").textContent=Math.max(0,R.done)+"/"+R.scored;$("r-streak").textContent=R.best;
+ const m=Math.floor(R.elapsed/60),s=Math.round(R.elapsed%60);$("r-time").textContent=`${m}:${String(s).padStart(2,"0")}`;
+ $("r-code").textContent=C.code;$("r-date").textContent=new Date().toLocaleDateString(S.lang);
+ $("r-menu").innerHTML=C.foods.map((fi,i)=>`<li><span class="nm">${i+1}. ${esc(fname(fi))}<small>${esc(fcui(fi))}</small></span></li>`).join("")}
+
+/* ---------- EVENTS ---------- */
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.l!=null||b.dataset.d!=null||b.dataset.f!=null||b.id=="usemine"||b.dataset.del!=null)S.loadedX=false;
+ if(b.dataset.l!=null){S.level=+b.dataset.l;store.set("level",S.level);S.picked=S.picked.slice(0,curL().dishes);renderLevels();renderPantry();renderTicket()}
+ else if(b.dataset.al){b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!="true")}
+ else if(b.dataset.del!=null){S.dishes.splice(+b.dataset.del,1);store.set("dishes",S.dishes);syncFoods();renderMine();renderPantry();renderTicket()}
+ else if(b.id=="usemine"){S.mine=!S.mine;store.set("mine",S.mine);renderMine();renderTicket()}
+ else if(b.dataset.d!=null){S.mask^=+b.dataset.d;if(S.mask&2&&+b.dataset.d==2)S.mask|=1;if(!(S.mask&1)&&+b.dataset.d==1)S.mask&=~2;store.set("mask",S.mask);renderDiets();renderPantry();renderTicket()}
+ else if(b.dataset.f!=null){const i=+b.dataset.f;S.picked=S.picked.includes(i)?S.picked.filter(x=>x!=i):S.picked.concat(i).slice(0,curL().dishes);renderPantry();renderTicket()}
+ else if(b.dataset.r!=null){S.region=+b.dataset.r;renderPantry()}
+ else if(b.dataset.rc){toggleRecOpt(b.dataset.rc)}
+ else if(b.dataset.rf){REC.fmt=b.dataset.rf;store.set("recfmt",REC.fmt);renderRec()}
+ else if(b.dataset.ob){S.ovbg=b.dataset.ob;renderOverlay()}
+ else if(b.dataset.op){S.ovpos=b.dataset.op;renderOverlay()}
+ else if(b.dataset.a){S.audio[b.dataset.a]=!S.audio[b.dataset.a];store.set("audio",S.audio);renderAudio();if(b.dataset.a=="sfx"&&S.audio.sfx)sfx.step()}
+});
+$("lang-es").onclick=()=>{S.lang="es";store.set("lang","es");applyText();if(lastRun)renderResults()};
+$("lang-en").onclick=()=>{S.lang="en";store.set("lang","en");applyText();if(lastRun)renderResults()};
+$("mode-chef").onclick=()=>{S.mode="chef";renderPantry();renderTicket()};
+$("mode-home").onclick=()=>{S.mode="home";renderPantry();renderTicket()};
+$("foodsearch").addEventListener("input",renderPantry);
+$("reshuffle").onclick=()=>{S.loadedX=false;S.seed=randSeed();renderTicket()};
+$("mode-chef").addEventListener("click",()=>{S.loadedX=false});$("mode-home").addEventListener("click",()=>{S.loadedX=false});
+$("sliders").addEventListener("input",e=>{const k=e.target.dataset.cl;if(!k)return;S.loadedX=false;S.cl[k]=+e.target.value;S.cl=normCl(S.cl);store.set("cl",S.cl);
+ S.picked=S.picked.slice(0,curL().dishes);renderTicket();renderPantry();
+ const w=document.querySelector('.lvl.wide .n');if(w)w.textContent=t().clMult(curL().mult).toUpperCase()});
+$("dishform").addEventListener("submit",e=>{e.preventDefault();const m=$("dfmsg");
+ const d=cleanDish({n:$("df-name").value,c:$("df-cui").value,k:$("df-kind").value,d:$("df-diet").value,a:[...$("df-all").querySelectorAll('[aria-pressed="true"]')].map(b=>b.dataset.al).join("")});
+ if(!d){m.textContent=t().dfNeed;m.className="msg err";$("df-name").focus();return}
+ if(S.dishes.length>=60){m.textContent=t().dfMax;m.className="msg err";return}
+ if(S.dishes.some(x=>x.n.toLowerCase()==d.n.toLowerCase()&&x.k==d.k)){m.textContent=t().dfDup;m.className="msg err";return}
+ S.dishes.push(d);store.set("dishes",S.dishes);S.guest=S.guest.filter(g=>JSON.stringify(g)!=JSON.stringify(d));syncFoods();
+ const id=FOODS.length-1-S.guest.length;if(S.mode=="home"&&S.picked.length<curL().dishes&&allowed(id,S.mask))S.picked.push(id);
+ m.textContent=t().dfOk(d.n);m.className="msg";$("df-name").value="";$("df-cui").value="";
+ $("df-all").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed","false"));S.loadedX=false;renderMine();renderPantry();renderTicket()});
+$("copycode").onclick=()=>copy(S.challenge.code,$("sidemsg"));
+$("copycmd").onclick=()=>copy(t().chatCmd(S.challenge.code),$("sidemsg"));
+$("copyshop").onclick=()=>copy(shopLines(S.challenge).map(([a,b])=>`- ${a}: ${b}`).join("\n"),$("sidemsg"));
+$("codeload").onclick=loadCode;$("codein").addEventListener("keydown",e=>{if(e.key=="Enter")loadCode()});
+function loadCode(){const c=parseCode($("codein").value);const m=$("codemsg");
+ if(!c){m.textContent=t().codeBad;m.className="msg err";return}
+ if(c.specs){const g=[];resolveSpecs(c,g);S.guest=S.guest.concat(g)}
+ S.level=c.level;S.mask=c.mask;S.seed=c.seed;S.mode=c.mode;if(c.foods)S.picked=c.foods.slice();
+ if(c.cl){S.cl=normCl(c.cl);$("sliders").innerHTML=""}S.loadedX=!!c.x;
+ m.textContent=t().codeOk;m.className="msg";renderLevels();renderDiets();renderPantry();renderTicket()}
+$("start").onclick=()=>{if(S.challenge&&S.challenge.foods.length)startChallenge(S.challenge)};
+$("c-pause").onclick=togglePause;$("c-skip").onclick=()=>G&&complete(false);$("c-water").onclick=waterBreak;$("c-mute").onclick=toggleMute;$("c-end").onclick=()=>G&&finish();
+$("r-again").onclick=()=>lastRun&&startChallenge(build(lastRun.C.cfg));
+$("r-new").onclick=()=>{S.seed=randSeed();renderTicket();show("setup")};
+$("r-dl").onclick=recDownload;
+$("r-copy").onclick=()=>lastRun&&copy(t().resultTxt({level:lvLabel(lastRun.C),score:lastRun.score.toLocaleString(S.lang),rank:t().ranks[lastRun.result.ri]},lastRun.C.code),$("r-msg"));
+document.addEventListener("keydown",e=>{
+ if(!G||(e.target.matches&&e.target.matches("input,select,textarea")))return;
+ if(e.code=="Space"){e.preventDefault();togglePause()}
+ else if(e.key=="s"||e.key=="S")complete(false);
+ else if(e.key=="a"||e.key=="A")waterBreak();
+ else if(e.key=="m"||e.key=="M")toggleMute();
+ else if(e.key=="Escape")finish();
+});
+document.addEventListener("visibilitychange",async()=>{if(G&&document.visibilityState=="visible"){try{wake=await navigator.wakeLock?.request("screen")}catch(e){}}});
+if("speechSynthesis" in window)try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+
+applyText();
+})();
+</script>
+<script src="app.js" defer></script>
+</body>
+</html>

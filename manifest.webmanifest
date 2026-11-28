@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "Bocado Rush",
+  "short_name": "Bocado Rush",
+  "description": "Retos de comida para streamers: comandas paso a paso con voz, códigos para el chat, grabación en vídeo y superposición para OBS.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#17141c",
+  "theme_color": "#17141c",
+  "categories": ["entertainment", "food", "games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Nuevo reto", "short_name": "Reto", "url": "./", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Modo OBS (fondo verde)", "short_name": "OBS", "url": "./#overlay-green", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
